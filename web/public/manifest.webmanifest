@@ -1,13 +1,19 @@
 {
+  "id": "/",
   "name": "Painel Financeiro Pessoal",
   "short_name": "Painel Fin.",
-  "description": "Controle financeiro pessoal local com Open Finance, investimentos e pagamentos Pix.",
+  "description": "Controle financeiro pessoal com Open Finance, investimentos e pagamentos Pix.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#FAFAFF",
   "theme_color": "#4F46E5",
   "lang": "pt-BR",
+  "categories": ["finance", "productivity"],
   "icons": [
-    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]
 }

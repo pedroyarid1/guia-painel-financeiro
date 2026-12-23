@@ -8,6 +8,7 @@ import { ROUTE } from './links.ts';
 import { useAuth } from './state/auth.tsx';
 import { useMeta } from './state/meta.tsx';
 import { useMonth } from './state/month.tsx';
+import { usePwaInstall } from './state/pwa.ts';
 import { useGlobalShortcuts } from './state/shortcuts.ts';
 import { useSyncAction } from './state/syncAction.ts';
 
@@ -35,6 +36,7 @@ export function Layout({ children }: { children: ReactNode }) {
     signInWithGoogle,
     signOutUser,
   } = useAuth();
+  const { canInstall, install } = usePwaInstall();
   const { syncing, triggerSync } = useSyncAction();
   const { hidden, toggle: togglePrivacy } = usePrivacy();
   const { theme, toggle: toggleTheme } = useTheme();
@@ -199,6 +201,17 @@ export function Layout({ children }: { children: ReactNode }) {
               }}
             />
           ))}
+          {canInstall && (
+            <ListItem
+              leading={<Icon name="install_mobile" size={22} />}
+              title="Instalar aplicativo"
+              subtitle="Salvar na tela inicial como app"
+              onClick={() => {
+                setMoreOpen(false);
+                void install();
+              }}
+            />
+          )}
           <ListItem
             leading={<Icon name="palette" size={22} />}
             title="Galeria Design System"
@@ -234,6 +247,17 @@ export function Layout({ children }: { children: ReactNode }) {
                 navigate(ROUTE.connections);
               }}
             />
+            {canInstall && (
+              <ListItem
+                leading={<Icon name="install_mobile" size={22} />}
+                title="Instalar aplicativo"
+                subtitle="Abrir em tela cheia como app"
+                onClick={() => {
+                  setAccountOpen(false);
+                  void install();
+                }}
+              />
+            )}
           </List>
           <Button variant="outlined" icon="logout" onClick={() => void handleSignOut()}>
             Sair da conta

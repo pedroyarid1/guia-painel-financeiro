@@ -29,11 +29,13 @@ import { useSnackbar } from '../../design/providers/SnackbarProvider.tsx';
 import { type ThemePreference, useTheme } from '../../design/providers/ThemeProvider.tsx';
 import { useAuth } from '../../state/auth.tsx';
 import { useMeta } from '../../state/meta.tsx';
+import { usePwaInstall } from '../../state/pwa.ts';
 import { useSyncAction } from '../../state/syncAction.ts';
 
 export default function ConnectionsPage() {
   const { meta, version, bumpVersion } = useMeta();
   const { user, signInWithGoogle } = useAuth();
+  const { canInstall, installed, install } = usePwaInstall();
   const { syncing, triggerSync } = useSyncAction();
   const { preference, setPreference } = useTheme();
   const { hidden, setHidden } = usePrivacy();
@@ -391,13 +393,32 @@ export default function ConnectionsPage() {
                   </Card>
 
                   <Card variant="elevated" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <SectionHeader title={isCloud ? 'Instalar no Android' : 'App Android / Rede local'} />
+                    <SectionHeader
+                      title={isCloud ? 'Instalar como aplicativo (PWA)' : 'App Android / Rede local'}
+                    />
                     {isCloud ? (
-                      <Text variant="bodySmall" color="muted">
-                        Abra este mesmo endereço HTTPS no Chrome do Android, toque no menu (⋮) e selecione{' '}
-                        <strong>Adicionar à tela inicial</strong> para usar como aplicativo a qualquer hora,
-                        em qualquer lugar.
-                      </Text>
+                      <>
+                        {installed ? (
+                          <Text variant="bodySmall" color="positive">
+                            Aplicativo instalado e rodando em modo independente.
+                          </Text>
+                        ) : (
+                          <>
+                            {canInstall && (
+                              <Button variant="filled" icon="install_mobile" onClick={() => void install()}>
+                                Instalar aplicativo
+                              </Button>
+                            )}
+                            <Text variant="bodySmall" color="muted">
+                              No <strong>Android (Chrome)</strong>: toque no menu (⋮) →{' '}
+                              <strong>Instalar aplicativo</strong> (ou <em>Adicionar à tela inicial</em>). No{' '}
+                              <strong>PC (Chrome/Edge)</strong>: clique no ícone de instalação na barra de
+                              endereço. No <strong>iPhone (Safari)</strong>: Compartilhar →{' '}
+                              <strong>Adicionar à Tela de Início</strong>.
+                            </Text>
+                          </>
+                        )}
+                      </>
                     ) : (
                       <>
                         <Text variant="bodySmall" color="muted">
