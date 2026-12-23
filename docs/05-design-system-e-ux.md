@@ -113,3 +113,11 @@ Em vez de depender apenas de tooltips flutuantes que cobrem as barras ou linhas 
 5. `TreemapChart`: mapa de árvore proporcional para alocação de investimentos por classe.
 6. `HorizontalBars`: barras horizontais de ranking para alocação por instituição e por emissor.
 7. `TimelineChart`: linha do tempo de vencimentos de renda fixa com bolhas distribuídas em trilhas (`lanes`) a partir de `today`.
+
+---
+
+## 5. UX Avançada, Atalhos e Suporte PWA/Android
+- **Cache SWR + `AbortController`** em `web/src/api/useApi.ts`, indexado por `(url, syncVersion)`.
+- **Atalhos globais**: `Alt+H` (modo privacidade), `[` / `]` (mês anterior / próximo), `/` (focar busca em Transações), `r` (sincronizar).
+- **Explicabilidade e controle**: `<TransactionSheet>` exibe motivo da classificação automática, preview de impacto ao criar regra (bloqueando termos genéricos), nota pessoal (`note`) e botão de exportação CSV em Transações.
+- **PWA e Android**: `viewport-fit=cover`, `env(safe-area-inset-*)`, `manifest.webmanifest`, `sw.js` e componente `<QrCode>` (via `uqr`) para Pix BR Code e pareamento LAN.

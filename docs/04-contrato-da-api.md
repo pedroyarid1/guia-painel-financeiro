@@ -171,6 +171,23 @@ export const links = {
 - **`POST /api/sync`** → `SyncRunDto` (409 `SYNC_RUNNING` se já houver sincronização em andamento)
 - **`GET /api/sync/log?limit=20`** → `SyncLogResponse`
 
+### 3.9. Novas rotas de produtividade, Pagamentos e Pareamento Android
+- **`GET /api/rules/preview?pattern=...`** → `{ pattern, matchCount, sampleDescriptions[] }` (rejeita padrões genéricos como `pix`, `compra`, `debito`, `mercado pago`).
+- **`PATCH /api/transactions/:key/note`** → `TransactionDto` (salva nota pessoal `note` em `manual_overrides`, incluída em `search_text`).
+- **`GET /api/transactions/export.csv?...`** → CSV UTF-8 dos filtros atuais.
+- **`GET /api/payments`** → `{ items, recipients, dailyUsedCents, dailyLimitCents, provider }`.
+- **`POST /api/payments/recipients`** / **`DELETE /api/payments/recipients/:id`** → CRUD de favorecidos Pix.
+- **`POST /api/payments/brcode`** → gera/valida payload oficial **BR Code Pix EMVCo/BCB** (com CRC16-CCITT `0x1021`).
+- **`POST /api/payments`** → cria intenção `draft` (idempotente por `idempotencyKey`, valida teto diário).
+- **`POST /api/payments/:id/authorize`** → inicia autorização no banco (`awaiting_bank_auth`).
+- **`POST /api/payments/:id/mock-decision`** → `{ decision: 'approve' | 'reject' }` (somente em `PAYMENT_PROVIDER=mock`; grava transação conciliada quando aprovado).
+- **`POST /api/payments/:id/refresh`** / **`POST /api/payments/:id/cancel`** → consulta status no banco / cancela.
+- **`GET /api/auth/status`** / **`POST /api/auth/pair`** / **`GET /api/auth/pairing`** → autenticação opcional quando `BIND_HOST != 127.0.0.1` (comparação em tempo constante via `timingSafeEqual`, cookie `HttpOnly; SameSite=Lax`).
+
+### 3.10. Segurança HTTP local e mapeamento de `cashflow.days`
+- No modo padrão (`127.0.0.1`), valida `Host` estritamente (`127.0.0.1[:porta]` ou `localhost[:porta]`, senão `403`), bloqueia `Origin`/`Referer` externo em mutações e adiciona `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` e `Content-Security-Policy`.
+- Em `GET /api/spending/cashflow?basis=bill`, compras de cartão feitas em meses anteriores são plotadas na `due_date` da fatura (ou dia `01` se não houver), garantindo `SUM(days.expenseCents) === cashflow.expenseCents`.
+
 ---
 
 ## 4. Tipos Compartilhados Completos (`shared/types.ts`)

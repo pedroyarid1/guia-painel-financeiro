@@ -128,3 +128,5 @@ Este documento é o plano de execução para o Agente de IA construir a aplicaç
    - Revisar a fila **"Para revisar"** do mês atual e criar regras para os estabelecimentos e Pix recorrentes dele;
    - Lançar eventuais investimentos no exterior na tela de Investimentos;
    - Configurar o `BACKUP_DIR` no `.env` apontando para uma pasta sincronizada na nuvem (Google Drive / OneDrive / iCloud) e testar `npm run backup`.
+
+> **Adendo (v2 do blueprint)**: inclua na Fase 1 as migrações 9–10 e `domain/payments.ts` (isomórfico), na Fase 2 os serviços/rotas `/api/payments/*` e `/api/auth/*` com middleware `Host`/`Origin`/LAN, na Fase 3 `manifest.webmanifest`, `sw.js`, `QrCode` e `native/android.ts`, na Fase 4 a 8ª tela `/pagamentos` + card Android/LAN em `/conexoes`, e na Fase 5 `npm run lint` e `npm run doctor`. Veja `docs/08-pagamentos-e-android.md`.

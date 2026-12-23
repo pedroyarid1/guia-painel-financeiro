@@ -5,6 +5,10 @@
 
 # Personal data copies (never commit)
 local-data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
 
 # Python
 .venv/
@@ -16,6 +20,7 @@ node_modules/
 dist/
 build/
 .next/
+android/
 
 # OS and editors
 Thumbs.db

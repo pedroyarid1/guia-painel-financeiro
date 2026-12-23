@@ -18,11 +18,11 @@ Construir um painel pessoal, de um único usuário, que roda localmente no compu
 
 ## 2. Stack Tecnológica e `package.json`
 
-- **Runtime**: Node.js `>=24` (testado no Node 26; usa remoção nativa de tipos TypeScript e `process.loadEnvFile`).
-- **Backend**: `hono` + `@hono/node-server` (servidor HTTP rápido e leve), `better-sqlite3` (SQLite síncrono, rápido, já vem com binário pré-compilado sem exigir compilador C++), `pluggy-sdk`.
+- **Runtime**: Node.js `>=22.18` (recomendado Node 24+; usa remoção nativa de tipos TypeScript e `process.loadEnvFile`).
+- **Backend**: `hono` + `@hono/node-server` (servidor HTTP rápido e leve), `better-sqlite3` (SQLite síncrono, rápido, com binário pré-compilado), `pluggy-sdk`, `uqr` (geração SVG leve de QR Code para Pix BR Code e pareamento Android).
 - **Frontend**: `react` 19 + `react-dom` 19, `react-router` 7/8, `motion` (Framer Motion / `motion/react` para física de molas e transições), `recharts` 3 (gráficos tematizados pelos tokens CSS).
 - **Design System & Cores**: `@material/material-color-utilities` (geração da paleta Material 3 Expressive a partir de uma cor-semente `SEED_COLOR`), `@fontsource-variable/google-sans-flex` e `material-symbols` (fontes e ícones locais, funcionando offline).
-- **Build & Testes**: `vite`, `@vitejs/plugin-react`, `typescript`, `vitest`.
+- **Build & Testes**: `vite`, `@vitejs/plugin-react`, `typescript`, `vitest`, `@biomejs/biome`.
 
 ### Estrutura exata do `package.json`
 
@@ -32,9 +32,9 @@ Construir um painel pessoal, de um único usuário, que roda localmente no compu
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Personal finance dashboard (spending, cards, investments) fed by Pluggy or mock data",
+  "description": "Personal finance dashboard (spending, cards, investments, payments) fed by Pluggy or mock data",
   "engines": {
-    "node": ">=24"
+    "node": ">=22.18"
   },
   "scripts": {
     "dev": "node scripts/dev.mjs",
@@ -42,11 +42,15 @@ Construir um painel pessoal, de um único usuário, que roda localmente no compu
     "dev:web": "vite --config web/vite.config.ts",
     "build": "tsc -p server/tsconfig.json && tsc -p web/tsconfig.json && vite build --config web/vite.config.ts",
     "start": "node server/src/index.ts",
+    "sync": "node server/src/cli-sync.ts",
+    "doctor": "node scripts/doctor.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -p server/tsconfig.json && tsc -p web/tsconfig.json",
     "tokens": "node web/scripts/generate-tokens.ts",
-    "backup": "node scripts/backup.mjs"
+    "backup": "node scripts/backup.mjs",
+    "lint": "biome check .",
+    "format": "biome format --write ."
   },
   "dependencies": {
     "@fontsource-variable/google-sans-flex": "^5.3.2",
@@ -60,9 +64,11 @@ Construir um painel pessoal, de um único usuário, que roda localmente no compu
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^8.5.1",
-    "recharts": "^3.10.1"
+    "recharts": "^3.10.1",
+    "uqr": "^0.1.3"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
@@ -199,7 +205,9 @@ painel-financeiro/
 
 ## 4. Schema Completo do Banco SQLite (`server/src/db/migrations.ts`)
 
-O banco usa `PRAGMA journal_mode = WAL` e `PRAGMA foreign_keys = ON`. As migrações são forward-only, controladas por `PRAGMA user_version`.
+O banco usa `PRAGMA journal_mode = WAL`, `PRAGMA foreign_keys = ON`, `PRAGMA busy_timeout = 5000` e `PRAGMA synchronous = NORMAL`. As migrações são forward-only, controladas por `PRAGMA user_version`.
+
+> **Backup seguro (`scripts/backup.mjs`)**: usa `await db.backup(dest)` do `better-sqlite3` (seguro em WAL), copia JSONs de `local-data/`, mantém os 30 backups mais recentes e criptografa opcionalmente com AES-256-GCM quando `BACKUP_PASSPHRASE` está definido.
 
 ### Migração 1: Schema inicial
 ```sql
@@ -481,6 +489,68 @@ ALTER TABLE transactions ADD COLUMN review_flag TEXT;
 
 -- 8: ícone opcional Material Symbols por categoria (usado por local-data/custom-categories.json)
 ALTER TABLE categories ADD COLUMN icon TEXT;
+
+-- 9: busca sem acento em SQL, nota pessoal, tipo de categoria, moeda em fluxos manuais e índices
+ALTER TABLE transactions ADD COLUMN search_text TEXT;
+ALTER TABLE manual_overrides ADD COLUMN note TEXT;
+ALTER TABLE categories ADD COLUMN kind TEXT NOT NULL DEFAULT 'expense';
+ALTER TABLE manual_investment_flows ADD COLUMN currency TEXT NOT NULL DEFAULT 'BRL';
+ALTER TABLE manual_investment_flows ADD COLUMN flow_brl_cents INTEGER;
+CREATE INDEX IF NOT EXISTS tx_date ON transactions(date);
+CREATE INDEX IF NOT EXISTS tx_flow_removed_stmt ON transactions(flow, is_removed, statement_month);
+CREATE INDEX IF NOT EXISTS tx_category ON transactions(category_id);
+CREATE INDEX IF NOT EXISTS tx_bill ON transactions(bill_id);
+CREATE INDEX IF NOT EXISTS bills_account_due ON bills(account_id, due_date);
+CREATE INDEX IF NOT EXISTS acct_snap_date ON account_snapshots(date);
+CREATE INDEX IF NOT EXISTS inv_snap_date ON investment_snapshots(date);
+CREATE INDEX IF NOT EXISTS manual_flows_manual_date ON manual_investment_flows(manual_id, date);
+
+-- 10: pagamentos com autorização do banco (BR Code Pix + Open Finance ITP / mock)
+CREATE TABLE IF NOT EXISTS payment_recipients (
+  id         TEXT PRIMARY KEY,
+  name       TEXT NOT NULL,
+  pix_key    TEXT NOT NULL,
+  key_type   TEXT NOT NULL CHECK (key_type IN ('cpf','cnpj','email','phone','evp')),
+  bank_name  TEXT,
+  city       TEXT NOT NULL DEFAULT 'SAO PAULO',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS payment_intents (
+  id                  TEXT PRIMARY KEY,
+  idempotency_key     TEXT NOT NULL UNIQUE,
+  provider            TEXT NOT NULL CHECK (provider IN ('mock','pluggy')),
+  external_id         TEXT,
+  kind                TEXT NOT NULL CHECK (kind IN ('pix_key','brcode','bill')),
+  status              TEXT NOT NULL CHECK (status IN ('draft','awaiting_bank_auth','authorized','completed','rejected','expired','canceled')),
+  amount_cents        INTEGER NOT NULL CHECK (amount_cents > 0),
+  description         TEXT NOT NULL,
+  source_account_id   TEXT REFERENCES accounts(account_id),
+  recipient_name      TEXT NOT NULL,
+  recipient_key       TEXT,
+  recipient_key_type  TEXT,
+  recipient_city      TEXT,
+  brcode_payload      TEXT,
+  auth_url            TEXT,
+  linked_tx_local_key TEXT,
+  error_message       TEXT,
+  created_at          TEXT NOT NULL,
+  updated_at          TEXT NOT NULL,
+  authorized_at       TEXT,
+  completed_at        TEXT
+);
+CREATE INDEX IF NOT EXISTS pay_created ON payment_intents(created_at DESC);
+CREATE INDEX IF NOT EXISTS pay_status_created ON payment_intents(status, created_at);
+
+CREATE TABLE IF NOT EXISTS payment_events (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  payment_id  TEXT NOT NULL REFERENCES payment_intents(id),
+  actor       TEXT NOT NULL CHECK (actor IN ('user','provider','system')),
+  event_type  TEXT NOT NULL,
+  detail_json TEXT,
+  created_at  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS pay_events_payment ON payment_events(payment_id, id);
 ```
 
 ---

@@ -93,9 +93,9 @@ Basta criar ou editar o arquivo `local-data/custom-categories.json` (ele fica fo
   }
 ]
 ```
-- **IDs recomendados**: use `80000000` até `98000000` para categorias-mãe (`NN000000`) e `NN010000`, `NN020000` para as subcategorias.
+- **IDs recomendados**: use `80000000` até `98000000` para categorias-mãe (`NN000000`) e `NN010000`, `NN020000` para subcategorias (também é possível adicionar subcategorias sob uma mãe padrão, ex.: `01900000` em *Renda*, e informar `"kind": "expense" | "income" | "movement"`).
 - **Ícones**: qualquer nome de ícone do [Material Symbols Rounded](https://fonts.google.com/icons) (ex.: `eco`, `pets`, `child_care`, `sports_esports`, `construction`, `local_cafe`, `self_improvement`).
-- Ao reiniciar o servidor, as novas categorias já aparecem no gráfico de rosca, nos filtros e nos chips de recategorização com contraste de cor ajustado automaticamente para claro e escuro!
+- Ao reiniciar o servidor (ou sincronizar), as novas categorias aparecem automaticamente no gráfico de rosca, nos filtros e nos chips de recategorização com contraste WCAG ajustado.
 
 ### 2.2. Ensinar seus estabelecimentos e Pix recorrentes (Regras de Categoria)
 No Brasil, muita despesa fixa é paga por Pix para pessoa física ou jurídica (aluguel direto com proprietário, diarista, personal trainer, terapeuta, feira).

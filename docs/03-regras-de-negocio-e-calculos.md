@@ -42,15 +42,25 @@ export function normalizeText(text: string): string {
 }
 ```
 
-### 1.4. Datas no fuso de Brasília (`toBrasiliaDate`)
-A Pluggy envia timestamps em UTC (`2026-11-10T02:00:00.000Z`). Subtraia 3 horas (`UTC-3`) antes de extrair `AAAA-MM-DD`, para que compras feitas à noite no Brasil não caiam no dia seguinte:
+### 1.4. Datas civis vs. instantes no fuso de Brasília (`dates.ts`)
+- **`toCalendarDate(input)`**: para datas civis (`dueDate`, `closingDate`, `purchaseDate`, `issueDate`) ou timestamps em meia-noite UTC (`T00:00:00(.000)?Z`), extrai `AAAA-MM-DD` diretamente sem subtrair 3h (evitando deslocar dia 1º para o mês anterior).
+- **`toBrasiliaDate(input)`**: para timestamps UTC com horário real diferente de zero (`2026-11-10T02:00:00.000Z`), subtrai 3 horas (`UTC-3`) antes de extrair `AAAA-MM-DD`:
 ```ts
+export function toCalendarDate(input: string | Date): string {
+  if (typeof input === 'string') {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(input)) return input;
+    if (/^\d{4}-\d{2}-\d{2}T00:00:00(?:\.000)?Z$/.test(input)) return input.slice(0, 10);
+  }
+  return toBrasiliaDate(input);
+}
+
 export function toBrasiliaDate(input: string | Date): string {
   if (typeof input === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input)) return input;
   const ms = typeof input === 'string' ? Date.parse(input) : input.getTime();
   return new Date(ms - 3 * 3600_000).toISOString().slice(0, 10);
 }
 ```
+> **Isomorfismo**: todo módulo em `server/src/domain/` é 100% isomórfico (zero imports `node:*`; `identity.ts` usa SHA-1 puro em TypeScript) para poder rodar também no WebView do Android / Capacitor.
 
 ---
 
@@ -185,7 +195,8 @@ Para evitar que números discordem entre telas:
 
 ### 5.3. Média de 6 meses e Previsão de fechamento do mês
 - **Média de 6 meses (`average6mCents`)**: é sempre a média aritmética simples dos **6 meses imediatamente anteriores** ao mês selecionado (`month - 6` até `month - 1`). O próprio mês selecionado nunca entra na média.
-- **Previsão de fechamento (`forecastMonthEnd`)**: no mês corrente (no dia `D`), olha para os 6 meses anteriores que tiveram gasto (`totalCents > 0`), calcula quanto cada um desses meses gastou **depois do dia `D`** (`Math.max(0, totalCents - upToDayCents)`), tira a média desse "restante histórico" e soma ao gasto acumulado até hoje (`spentSoFarCents + remainingAvg`).
+- **Previsão de fechamento (`forecastMonthEnd`)**: no mês corrente (no dia `D`), olha para os 6 meses anteriores que tiveram gasto (`totalCents > 0`), calcula quanto cada um desses meses gastou **até a data de corte `cutoffDate(historicalMonth, D)`** (`tx.date <= cutoffDate(historicalMonth, D)`, evitando duplicar faturas em `basis=bill` cujas compras ocorreram no mês anterior), calcula o restante médio (`Math.max(0, totalCents - upToCutoffCents)`) e soma ao gasto acumulado até hoje (`spentSoFarCents + remainingAvg`).
+- **Recorrências e duplicadas**: filtram sempre `date <= today` e ignoram compras parceladas (`total_installments > 1` ou fallback regex `PARC \d+/\d+`), para que parcelas futuras do Nubank não distorçam assinaturas nem `lastMonth`.
 
 ---
 
@@ -204,13 +215,13 @@ Uma transação não removida (`is_removed = 0`) aparece na fila **"Para revisar
 
 Como o Open Finance não informa rentabilidade histórica, o painel grava retratos diários (`investment_snapshots`) e calcula o retorno ponderado pelo tempo (**Time-Weighted Return — TWR**), descontando aportes e resgates para que colocar dinheiro novo não pareça lucro:
 - Em cada dia $t > t_0$ da série de snapshots:
-  - $V_{t-1}$ é o patrimônio investido total no dia anterior.
+  - $V_{t-1}$ é o patrimônio investido total no dia anterior (se $V_{t-1} \le 0$, o retorno do dia é `0`).
   - $V_t$ é o patrimônio investido total no dia $t$.
-  - $F_t$ é o fluxo líquido (`netFlowCents`) do dia $t$: soma de compras/aportes (`BUY` ou fluxos manuais positivos) menos vendas/resgates (`SELL` ou fluxos manuais negativos). **Dividendos e juros (`INTEREST`) têm `flowCents = 0`**, pois são retorno da carteira!
+  - $F_t$ é o fluxo líquido (`netFlowCents`) do dia $t$: soma de compras/aportes (`BUY` ou fluxos manuais convertidos para BRL via PTAX em `flow_brl_cents`) menos vendas/resgates (`SELL`). Se um novo `investment_id` aparecer após $t_0$ sem transação `BUY` correspondente, seu saldo inicial entra como aporte implícito em $F_t$ para não gerar salto falso. **Dividendos e juros (`INTEREST`) têm `flowCents = 0`**, pois são retorno da carteira!
   - O retorno diário da carteira é:
     $$r_t = \frac{V_t - V_{t-1} - F_t}{V_{t-1}}$$
   - O índice acumulado (base 100 em $t_0$) evolui como $I_t = I_{t-1} \times (1 + r_t)$.
-- Os índices de **CDI** (série SGS 12, taxa diária em %) e **IPCA** (série SGS 433, taxa mensal distribuída pró-rata pelos dias do mês: $(1 + \text{ipca}/100)^{1/\text{diasNoMes}}$) também começam em `100` na mesma data inicial $t_0$.
+- Os índices de **CDI** (série SGS 12, taxa diária em %) e **IPCA** (série SGS 433, taxa mensal distribuída pró-rata pelos dias do mês: $(1 + \text{ipca}/100)^{1/\text{diasNoMes}}$) também começam em `100` na mesma data inicial $t_0$ e são compostos em **todos os dias** do intervalo $(t-1, t]$ quando houver lacunas entre snapshots.
 
 ---
 
@@ -218,11 +229,11 @@ Como o Open Finance não informa rentabilidade histórica, o painel grava retrat
 
 Todas calculadas localmente a cada sincronização. Textos que contêm valores em reais usam marcadores `{{money:18740}}` no banco e saem na API divididos em `titleParts` / `bodyParts` (`Array<{ text: string } | { cents: number }>`) para que o modo privacidade borre os números no frontend:
 
-1. **`spending_outlier` (Gasto fora do padrão no ritmo do mês)**: no mês atual (quando já passou pelo menos `minPace = 20%` dos dias do mês), se uma categoria já gastou `>= R$ 300` (`minAmountCents`), está acima de `130%` (`ratio = 1.3`) da média histórica de 6 meses **proporcional aos dias corridos do mês** (`media6m * (diaAtual / diasNoMes)`) e a diferença passa de `R$ 100`.
+1. **`spending_outlier` (Gasto fora do padrão no ritmo do mês)**: no mês atual (quando já passou pelo menos `minPace = 20%` dos dias do mês), se uma categoria já gastou `>= R$ 300` (`minAmountCents`), está acima de `130%` (`ratio = 1.3`) da média histórica de 6 meses **acumulada até a mesma data de corte `avgUpToDay(cat, D)`** (com fallback linear apenas sem histórico diário) e a diferença passa de `R$ 100`.
 2. **`duplicate_charge` (Possível cobrança duplicada)**: duas despesas de consumo (`isConsumptionExpense`: exclui movimentações, investimentos, transferências, impostos, tarifas e compras parceladas) no mesmo estabelecimento e mesmo valor em até `3 dias` (nos últimos `35 dias`). **Filtros anti-falso-positivo**: ignora se houve estorno/crédito do mesmo valor na conta em até 10 dias; ignora se o mesmo valor naquele estabelecimento já ocorreu `3+` vezes no histórico (hábito, como estacionamento ou café fixo); ignora se o estabelecimento tem `15+` compras no histórico (loja muito frequente). No máximo 1 alerta por estabelecimento.
 3. **`subscription_change` (Assinatura nova ou mais cara)**: recorrência mensal detectada por `detectRecurring` com `status === 'new'` (2 primeiras cobranças recentes) ou `status === 'increased'` (subiu mais de `5%` em relação ao mês anterior). Linka para `/gastos#recorrencias`.
 4. **`idle_cash` (Dinheiro parado em conta)**: saldo em conta corrente manteve-se acima de `1,5x` a média mensal de gastos durante todos os últimos `30 dias` de snapshots.
-5. **`issuer_concentration` (Concentração por emissor / FGC)**: mais de `25%` da carteira investida em um único emissor privado (exclui `"Tesouro Nacional"` e `"Sem emissor"`). Se o valor em renda fixa bancária daquele emissor ultrapassar `R$ 250.000` (teto do FGC), a severidade sobe para `'alert'`.
+5. **`issuer_concentration` (Concentração por emissor / FGC)**: mais de `25%` da carteira investida em um único emissor privado (exclui `"Tesouro Nacional"` e `"Sem emissor"`). Se o valor em **títulos elegíveis ao FGC** (`CDB`, `LCI`, `LCA`, `LC`, `RDB`, `DPGE`) daquele emissor ultrapassar `R$ 250.000`, a severidade sobe para `'alert'`.
 6. **`maturity_soon` (Vencimento próximo)**: renda fixa (exceto Caixinhas do Nubank) vencendo nos próximos `30 dias`.
 7. **`bill_above_normal` (Fatura maior que o normal)**: fatura aberta estimada de um cartão (com `billCheckAvailable === true`) acima de `120%` da média das últimas 6 faturas daquele cartão.
 8. **`review_pending` (Transações para revisar)**: fila de revisão do mês atual não está vazia (`reviewCount >= 1`). Linka para `/transacoes?review=1`.
