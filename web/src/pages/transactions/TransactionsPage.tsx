@@ -3,7 +3,15 @@ import { useSearchParams } from 'react-router';
 import type { AccountsResponse, TransactionDto, TransactionListResponse } from '../../../../shared/types.ts';
 import { api } from '../../api/client.ts';
 import { useApi } from '../../api/useApi.ts';
-import { Button, DetailSheet, MenuChip, PullToRefresh, SearchBar, Tabs, Text } from '../../design/components/index.ts';
+import {
+  Button,
+  DetailSheet,
+  MenuChip,
+  PullToRefresh,
+  SearchBar,
+  Tabs,
+  Text,
+} from '../../design/components/index.ts';
 import { Money, TransactionRow } from '../../design/finance/index.ts';
 import { formatDateHeading } from '../../design/format.ts';
 import { useDebouncedValue } from '../../design/hooks.ts';
@@ -102,7 +110,11 @@ export default function TransactionsPage() {
           onChange={(v) => setParam('review', v === 'review' ? '1' : null)}
           items={[
             { value: 'all', label: 'Todas' },
-            { value: 'review', label: 'Para revisar', badge: list.data?.reviewCount ?? meta?.reviewCount ?? 0 },
+            {
+              value: 'review',
+              label: 'Para revisar',
+              badge: list.data?.reviewCount ?? meta?.reviewCount ?? 0,
+            },
           ]}
         />
 

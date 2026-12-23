@@ -1,7 +1,18 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.0.0/schema.json",
   "files": {
-    "includes": ["server/**", "web/src/**", "shared/**", "scripts/**", "*.ts", "*.json", "!dist/**", "!node_modules/**", "!local-data/**", "!web/src/design/tokens.css"]
+    "includes": [
+      "server/**",
+      "web/src/**",
+      "shared/**",
+      "scripts/**",
+      "*.ts",
+      "*.json",
+      "!dist",
+      "!node_modules",
+      "!local-data",
+      "!web/src/design/tokens.css"
+    ]
   },
   "formatter": {
     "enabled": true,
@@ -23,13 +34,18 @@
         "noUnusedImports": "error",
         "noUnusedVariables": "warn"
       },
+      "style": {
+        "noNonNullAssertion": "off"
+      },
       "suspicious": {
-        "noExplicitAny": "off"
+        "noExplicitAny": "off",
+        "noArrayIndexKey": "off"
       },
       "a11y": {
         "noSvgWithoutTitle": "off",
         "useKeyWithClickEvents": "off",
-        "noStaticElementInteractions": "off"
+        "noStaticElementInteractions": "off",
+        "useSemanticElements": "off"
       }
     }
   },

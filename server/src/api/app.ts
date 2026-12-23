@@ -19,7 +19,12 @@ import { PluggyPaymentProvider } from '../payments/pluggy-provider.ts';
 import type { PaymentProvider } from '../payments/types.ts';
 import { getCards, getCommitments } from '../services/cards.ts';
 import { HttpError, loadReviewCount, worstHealth } from '../services/common.ts';
-import { getConnections, getSyncLog, listVisibleAccounts, setAccountVisibility } from '../services/connections.ts';
+import {
+  getConnections,
+  getSyncLog,
+  listVisibleAccounts,
+  setAccountVisibility,
+} from '../services/connections.ts';
 import { dismissInsight, listInsights, restoreInsight, unmuteInsightType } from '../services/insights.ts';
 import {
   getBenchmarksSeries,
@@ -98,7 +103,9 @@ function parseBasis(raw: string | undefined): SpendingBasis {
 
 function isLocalHostHeader(host: string): boolean {
   const lower = host.toLowerCase().trim();
-  return /^127\.0\.0\.1(:\d+)?$/.test(lower) || /^localhost(:\d+)?$/.test(lower) || /^\[::1\](:\d+)?$/.test(lower);
+  return (
+    /^127\.0\.0\.1(:\d+)?$/.test(lower) || /^localhost(:\d+)?$/.test(lower) || /^\[::1\](:\d+)?$/.test(lower)
+  );
 }
 
 function isSameOriginUrl(rawUrl: string | undefined, expectedHost: string): boolean {
@@ -109,7 +116,10 @@ function isSameOriginUrl(rawUrl: string | undefined, expectedHost: string): bool
     const urlHost = parsed.hostname.toLowerCase();
     if (urlHost === reqHost) return true;
     // Allow Vite dev proxy (:5173 -> :5174) on loopback
-    if ((reqHost === '127.0.0.1' || reqHost === 'localhost') && (urlHost === '127.0.0.1' || urlHost === 'localhost')) {
+    if (
+      (reqHost === '127.0.0.1' || reqHost === 'localhost') &&
+      (urlHost === '127.0.0.1' || urlHost === 'localhost')
+    ) {
       return true;
     }
     return false;
@@ -152,7 +162,9 @@ export function createApp(deps: AppDeps): Hono {
   const lanProtected = !isLoopbackOnly;
 
   if (lanProtected && config.appAccessToken.length < 24) {
-    throw new Error('Segurança: BIND_HOST diferente de 127.0.0.1 exige APP_ACCESS_TOKEN com >= 24 caracteres.');
+    throw new Error(
+      'Segurança: BIND_HOST diferente de 127.0.0.1 exige APP_ACCESS_TOKEN com >= 24 caracteres.',
+    );
   }
 
   const paymentProvider: PaymentProvider =
@@ -175,7 +187,10 @@ export function createApp(deps: AppDeps): Hono {
 
     const host = c.req.header('host') || new URL(c.req.url).host;
     if (!lanProtected && host && !isLocalHostHeader(host)) {
-      return c.json({ error: 'FORBIDDEN_HOST', message: 'Acesso permitido apenas via localhost/127.0.0.1.' }, 403);
+      return c.json(
+        { error: 'FORBIDDEN_HOST', message: 'Acesso permitido apenas via localhost/127.0.0.1.' },
+        403,
+      );
     }
 
     const method = c.req.method.toUpperCase();
@@ -186,7 +201,10 @@ export function createApp(deps: AppDeps): Hono {
         return c.json({ error: 'FORBIDDEN_ORIGIN', message: 'Origem externa bloqueada por segurança.' }, 403);
       }
       if (!origin && referer && !isSameOriginUrl(referer, host || '127.0.0.1')) {
-        return c.json({ error: 'FORBIDDEN_ORIGIN', message: 'Referer externo bloqueado por segurança.' }, 403);
+        return c.json(
+          { error: 'FORBIDDEN_ORIGIN', message: 'Referer externo bloqueado por segurança.' },
+          403,
+        );
       }
     }
 
@@ -198,7 +216,10 @@ export function createApp(deps: AppDeps): Hono {
       const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
       const cookie = getCookie(c, AUTH_COOKIE) ?? '';
       if (!tokenMatches(bearer, config.appAccessToken) && !tokenMatches(cookie, config.appAccessToken)) {
-        return c.json({ error: 'UNAUTHORIZED', message: 'Token de acesso obrigatório no modo rede local.' }, 401);
+        return c.json(
+          { error: 'UNAUTHORIZED', message: 'Token de acesso obrigatório no modo rede local.' },
+          401,
+        );
       }
     }
 
@@ -262,7 +283,9 @@ export function createApp(deps: AppDeps): Hono {
     const today = getToday();
     const currentMonth = today.slice(0, 7);
     const range = db
-      .prepare('SELECT MIN(statement_month) AS firstMonth, MAX(statement_month) AS lastMonth FROM transactions WHERE is_removed = 0')
+      .prepare(
+        'SELECT MIN(statement_month) AS firstMonth, MAX(statement_month) AS lastMonth FROM transactions WHERE is_removed = 0',
+      )
       .get() as { firstMonth: string | null; lastMonth: string | null };
     const reviewCount = loadReviewCount(db, 't.statement_month = ?', [currentMonth]);
     const conns = getConnections(db, config.dataSource, today, config.thresholds.accountStale.days);
@@ -272,7 +295,10 @@ export function createApp(deps: AppDeps): Hono {
       today,
       currentMonth,
       firstMonth: range?.firstMonth ?? currentMonth,
-      lastMonth: range?.lastMonth && range.lastMonth > currentMonth ? currentMonth : (range?.lastMonth ?? currentMonth),
+      lastMonth:
+        range?.lastMonth && range.lastMonth > currentMonth
+          ? currentMonth
+          : (range?.lastMonth ?? currentMonth),
       reviewCount,
       lastSyncAt: getSetting(db, 'last_sync_at'),
       syncRunning: isSyncRunning(),
@@ -391,7 +417,9 @@ export function createApp(deps: AppDeps): Hono {
     if (body.isMovement !== true && body.isMovement !== false && body.isMovement !== null) {
       throw new HttpError(400, 'INVALID_BODY', 'Campo isMovement inválido.');
     }
-    return c.json(setTransactionMovement(db, c.req.param('key'), body.isMovement, getToday(), config.thresholds));
+    return c.json(
+      setTransactionMovement(db, c.req.param('key'), body.isMovement, getToday(), config.thresholds),
+    );
   });
 
   app.patch('/api/transactions/:key/note', async (c) => {
@@ -402,7 +430,9 @@ export function createApp(deps: AppDeps): Hono {
   app.post('/api/transactions/:key/reviewed', (c) => {
     const key = c.req.param('key');
     confirmReviewed(db, { keys: [key] }, getToday(), config.thresholds);
-    const hit = listTransactions(db, { includeRemoved: true, pageSize: 500 }).items.find((i) => i.localKey === key);
+    const hit = listTransactions(db, { includeRemoved: true, pageSize: 500 }).items.find(
+      (i) => i.localKey === key,
+    );
     if (!hit) throw new HttpError(404, 'NOT_FOUND', 'Transação não encontrada.');
     return c.json(hit);
   });
@@ -457,7 +487,9 @@ export function createApp(deps: AppDeps): Hono {
   });
   app.patch('/api/manual-investments/:id', async (c) => {
     const body = await readJson<any>(c);
-    return c.json(await updateManualInvestment(db, Number(c.req.param('id')), body, getToday(), config.dataSource));
+    return c.json(
+      await updateManualInvestment(db, Number(c.req.param('id')), body, getToday(), config.dataSource),
+    );
   });
   app.delete('/api/manual-investments/:id', (c) => {
     deleteManualInvestment(db, Number(c.req.param('id')));
@@ -475,7 +507,9 @@ export function createApp(deps: AppDeps): Hono {
     return c.json(dismissInsight(db, c.req.param('id'), body.scope === 'type' ? 'type' : 'one'));
   });
   app.post('/api/insights/:id/restore', (c) => c.json(restoreInsight(db, c.req.param('id'))));
-  app.delete('/api/insights/muted/:type', (c) => c.json(unmuteInsightType(db, c.req.param('type') as InsightType)));
+  app.delete('/api/insights/muted/:type', (c) =>
+    c.json(unmuteInsightType(db, c.req.param('type') as InsightType)),
+  );
 
   // Connections & Sync
   app.get('/api/connections', (c) =>

@@ -9,13 +9,16 @@ import type {
   PositionDto,
 } from '../../../shared/types.ts';
 import type { SqliteDb } from '../db/index.ts';
-import { loadBenchmarks, loadInvestments, loadInvestmentSnapshots, loadInvestmentTxs } from '../db/rows.ts';
+import { loadBenchmarks, loadInvestmentSnapshots, loadInvestments, loadInvestmentTxs } from '../db/rows.ts';
 import { diffDays } from '../domain/dates.ts';
 import { isNubankCaixinha } from '../domain/investment-names.ts';
 import { computePerformanceTwr, groupPositions } from '../domain/investments.ts';
 import { listManualInvestments } from './manual-investments.ts';
 
-function buildAllocation(items: Array<{ key: string; cents: number }>, totalCents: number): AllocationSlice[] {
+function buildAllocation(
+  items: Array<{ key: string; cents: number }>,
+  totalCents: number,
+): AllocationSlice[] {
   const map = new Map<string, { cents: number; count: number }>();
   for (const it of items) {
     const k = it.key || 'Outros';
@@ -114,7 +117,10 @@ export function getInvestments(db: SqliteDb, today: string): InvestmentsResponse
   ].sort((a, b) => b.balanceCents - a.balanceCents);
 
   const totalCents = positionsRaw.reduce((s, p) => s + p.balanceCents, 0);
-  const positions = positionsRaw.map((p) => ({ ...p, share: totalCents > 0 ? p.balanceCents / totalCents : 0 }));
+  const positions = positionsRaw.map((p) => ({
+    ...p,
+    share: totalCents > 0 ? p.balanceCents / totalCents : 0,
+  }));
 
   const maturities: MaturityItemDto[] = synced
     .filter((i) => !isNubankCaixinha(i) && i.dueDate && i.dueDate >= today && i.balanceCents > 0)
@@ -161,11 +167,7 @@ export function getInvestmentMovements(db: SqliteDb, investmentId: string): Inve
   return { investmentId, items };
 }
 
-export function getInvestmentHistory(
-  db: SqliteDb,
-  from?: string,
-  to?: string,
-): InvestmentHistoryResponse {
+export function getInvestmentHistory(db: SqliteDb, from?: string, to?: string): InvestmentHistoryResponse {
   const snaps = loadInvestmentSnapshots(db, from);
   const byDate = new Map<string, number>();
   for (const s of snaps) {
@@ -178,11 +180,7 @@ export function getInvestmentHistory(
   return { points };
 }
 
-export function getInvestmentPerformance(
-  db: SqliteDb,
-  from?: string,
-  to?: string,
-): PerformanceResponse {
+export function getInvestmentPerformance(db: SqliteDb, from?: string, to?: string): PerformanceResponse {
   const snaps = loadInvestmentSnapshots(db, from).filter((s) => !to || s.date <= to);
   const movs = loadInvestmentTxs(db);
   const benchmarks = loadBenchmarks(db);

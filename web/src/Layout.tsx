@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { DetailSheet, Icon, IconButton, List, ListItem } from './design/components/index.ts';
 import { MonthPicker, SyncStatus } from './design/finance/index.ts';
@@ -96,11 +96,7 @@ export function Layout({ children }: { children: ReactNode }) {
         {primaryMobile.map((item) => {
           const active = isActive(item.to);
           return (
-            <Link
-              key={item.to}
-              to={item.to}
-              className={`pf-bottomnav-item ${active ? 'is-active' : ''}`}
-            >
+            <Link key={item.to} to={item.to} className={`pf-bottomnav-item ${active ? 'is-active' : ''}`}>
               <span className="pf-bottomnav-pill">
                 <Icon name={item.icon} size={21} filled={active} />
               </span>

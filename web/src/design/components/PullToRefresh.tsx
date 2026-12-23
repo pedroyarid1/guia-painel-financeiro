@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { clampPullDistance } from './gestures.ts';
 import { Icon } from './Icon.tsx';
 

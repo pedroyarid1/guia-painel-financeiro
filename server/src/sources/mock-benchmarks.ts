@@ -74,7 +74,7 @@ export function generateMockBenchmarks(fromDate: string, toDate: string): Benchm
     const m = d.slice(0, 7);
     if (!seenMonths.has(m)) {
       seenMonths.add(m);
-      const ipca = 0.32 + ((seenMonths.size % 5) * 0.06);
+      const ipca = 0.32 + (seenMonths.size % 5) * 0.06;
       out.push({ series: 'ipca', date: `${m}-01`, value: Math.round(ipca * 100) / 100 });
     }
   }

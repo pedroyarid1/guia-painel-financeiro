@@ -1,10 +1,23 @@
 import type { SqliteDb } from '../db/index.ts';
-import { loadAccounts, loadBills, loadCategories, loadOverrides, loadRules, loadTransactions } from '../db/rows.ts';
+import {
+  loadAccounts,
+  loadBills,
+  loadCategories,
+  loadOverrides,
+  loadRules,
+  loadTransactions,
+} from '../db/rows.ts';
 import { findFullPurchaseDuplicates, statementMonthFor } from '../domain/cards.ts';
 import { categorize } from '../domain/categorize.ts';
 import { classifyFlow } from '../domain/flow.ts';
 import { normalizeText } from '../domain/money.ts';
-import { applyMovementOverride, detectMovement, isRefund, matchRefunds, pairOwnTransfers } from '../domain/movements.ts';
+import {
+  applyMovementOverride,
+  detectMovement,
+  isRefund,
+  matchRefunds,
+  pairOwnTransfers,
+} from '../domain/movements.ts';
 import type { CategoryRecord } from '../domain/types.ts';
 
 /**

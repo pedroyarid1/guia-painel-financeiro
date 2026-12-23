@@ -1,7 +1,7 @@
 import type { SqliteDb } from '../db/index.ts';
+import { loadAccounts } from '../db/rows.ts';
 import { addDays } from '../domain/dates.ts';
 import { autoHiddenAccounts } from '../domain/visibility.ts';
-import { loadAccounts } from '../db/rows.ts';
 
 export function recomputeAutoHiddenAccounts(db: SqliteDb, today: string): void {
   const accounts = loadAccounts(db, false);
@@ -35,7 +35,12 @@ export function recomputeAutoHiddenAccounts(db: SqliteDb, today: string): void {
     { accountId: string; recentTxCount: number; totalTxCount: number; nonZeroBills: number }
   >();
   for (const acc of accounts) {
-    activity.set(acc.accountId, { accountId: acc.accountId, recentTxCount: 0, totalTxCount: 0, nonZeroBills: 0 });
+    activity.set(acc.accountId, {
+      accountId: acc.accountId,
+      recentTxCount: 0,
+      totalTxCount: 0,
+      nonZeroBills: 0,
+    });
   }
   for (const r of txStats) {
     const entry = activity.get(r.account_id);

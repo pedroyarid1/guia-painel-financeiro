@@ -78,10 +78,11 @@ function qs(params: Record<string, string | number | boolean | undefined | null>
 }
 
 export const api = {
-  getJson: <T,>(url: string, signal?: AbortSignal) => request<T>(url, { signal }),
+  getJson: <T>(url: string, signal?: AbortSignal) => request<T>(url, { signal }),
   meta: () => request<MetaResponse>('/api/meta'),
   authStatus: () => request<AuthStatusResponse>('/api/auth/status'),
-  pair: (token: string) => request<{ ok: boolean }>('/api/auth/pair', { method: 'POST', body: JSON.stringify({ token }) }),
+  pair: (token: string) =>
+    request<{ ok: boolean }>('/api/auth/pair', { method: 'POST', body: JSON.stringify({ token }) }),
   pairing: () => request<PairingInfoResponse>('/api/auth/pairing'),
   categories: () => request<CategoryNode[]>('/api/categories'),
   accounts: () => request<AccountsResponse>('/api/accounts'),
@@ -99,8 +100,10 @@ export const api = {
   recurring: (signal?: AbortSignal) => request<RecurringResponse>('/api/spending/recurring', { signal }),
   cashflow: (month: string, basis: SpendingBasis, signal?: AbortSignal) =>
     request<CashflowResponse>(`/api/spending/cashflow${qs({ month, basis })}`, { signal }),
-  transactions: (params: Record<string, string | number | boolean | undefined | null>, signal?: AbortSignal) =>
-    request<TransactionListResponse>(`/api/transactions${qs(params)}`, { signal }),
+  transactions: (
+    params: Record<string, string | number | boolean | undefined | null>,
+    signal?: AbortSignal,
+  ) => request<TransactionListResponse>(`/api/transactions${qs(params)}`, { signal }),
   recategorize: (key: string, body: { categoryId: string; createRule?: boolean; rulePattern?: string }) =>
     request<RecategorizeResponse>(`/api/transactions/${encodeURIComponent(key)}/category`, {
       method: 'PATCH',
@@ -119,7 +122,10 @@ export const api = {
       body: JSON.stringify({ note }),
     }),
   confirmReviewed: (body: { keys?: string[]; query?: Record<string, any> }) =>
-    request<ConfirmReviewResponse>('/api/transactions/reviewed', { method: 'POST', body: JSON.stringify(body) }),
+    request<ConfirmReviewResponse>('/api/transactions/reviewed', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
   undoConfirmReviewed: (previous: ReviewSnapshot[]) =>
     request<{ restoredCount: number }>('/api/transactions/reviewed/undo', {
       method: 'POST',
@@ -146,7 +152,10 @@ export const api = {
   createManual: (body: Record<string, any>) =>
     request<ManualInvestmentDto>('/api/manual-investments', { method: 'POST', body: JSON.stringify(body) }),
   updateManual: (id: number, body: Record<string, any>) =>
-    request<ManualInvestmentDto>(`/api/manual-investments/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+    request<ManualInvestmentDto>(`/api/manual-investments/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
   deleteManual: (id: number) => request<void>(`/api/manual-investments/${id}`, { method: 'DELETE' }),
   restoreManual: (id: number) =>
     request<ManualInvestmentDto>(`/api/manual-investments/${id}/restore`, { method: 'POST' }),

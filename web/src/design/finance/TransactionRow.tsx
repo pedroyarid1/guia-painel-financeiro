@@ -35,7 +35,9 @@ export function TransactionRow({
     >
       <div className="fin-tx-icon-wrap">
         <CategoryIcon color={tx.categoryColor} icon={tx.categoryIcon} size={38} />
-        {tx.needsReview && <span className="fin-tx-review-dot" title="Para revisar" aria-label="Para revisar" />}
+        {tx.needsReview && (
+          <span role="img" className="fin-tx-review-dot" title="Para revisar" aria-label="Para revisar" />
+        )}
       </div>
 
       <div className="fin-tx-body">
@@ -55,13 +57,19 @@ export function TransactionRow({
         tx.note ? (
           <div className="fin-tx-tags">
             {tx.installmentNumber && tx.totalInstallments && tx.totalInstallments > 1 && (
-              <span className="fin-tag">{tx.installmentNumber}/{tx.totalInstallments}</span>
+              <span className="fin-tag">
+                {tx.installmentNumber}/{tx.totalInstallments}
+              </span>
             )}
             {tx.status === 'PENDING' && <span className="fin-tag fin-tag--warn">Pendente</span>}
             {tx.isMovement && <span className="fin-tag">Movimentação</span>}
             {tx.isDuplicate && <span className="fin-tag fin-tag--warn">Duplicada</span>}
             {tx.isRemoved && <span className="fin-tag fin-tag--err">Removida</span>}
-            {tx.note && <span className="fin-tag fin-tag--note" title={tx.note}>Nota</span>}
+            {tx.note && (
+              <span className="fin-tag fin-tag--note" title={tx.note}>
+                Nota
+              </span>
+            )}
           </div>
         ) : null}
       </div>

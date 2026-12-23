@@ -4,7 +4,9 @@ export function isCapacitorNative(): boolean {
 
 export function isStandalonePwa(): boolean {
   if (typeof window === 'undefined') return false;
-  return window.matchMedia?.('(display-mode: standalone)').matches || (window.navigator as any).standalone === true;
+  return (
+    window.matchMedia?.('(display-mode: standalone)').matches || (window.navigator as any).standalone === true
+  );
 }
 
 export async function shareOrCopyText(title: string, text: string): Promise<'shared' | 'copied' | 'failed'> {

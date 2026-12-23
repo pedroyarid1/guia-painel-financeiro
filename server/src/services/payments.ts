@@ -1,12 +1,13 @@
 import crypto from 'node:crypto';
 import type {
   BrCodeResponse,
+  InsightThresholds,
   PaymentEventDto,
   PaymentIntentDto,
   PaymentKind,
   PaymentRecipientDto,
-  PaymentsResponse,
   PaymentStatus,
+  PaymentsResponse,
   PixKeyType,
 } from '../../../shared/types.ts';
 import type { SqliteDb } from '../db/index.ts';
@@ -23,7 +24,6 @@ import {
 import type { PaymentProvider } from '../payments/types.ts';
 import { deriveTransactions } from '../sync/derive.ts';
 import { computeAndSaveInsights, storeTransactions } from '../sync/sync.ts';
-import type { InsightThresholds } from '../../../shared/types.ts';
 import { HttpError } from './common.ts';
 
 function recordEvent(
@@ -49,10 +49,16 @@ function getDailyUsedCents(db: SqliteDb, today: string): number {
   return row?.total ?? 0;
 }
 
-function mapPaymentDto(db: SqliteDb, row: Record<string, any>, accNames: Map<string, string>): PaymentIntentDto {
+function mapPaymentDto(
+  db: SqliteDb,
+  row: Record<string, any>,
+  accNames: Map<string, string>,
+): PaymentIntentDto {
   const events = (
     db
-      .prepare('SELECT id, actor, event_type, detail_json, created_at FROM payment_events WHERE payment_id = ? ORDER BY id')
+      .prepare(
+        'SELECT id, actor, event_type, detail_json, created_at FROM payment_events WHERE payment_id = ? ORDER BY id',
+      )
       .all(row.id) as Array<Record<string, any>>
   ).map(
     (e): PaymentEventDto => ({
@@ -74,7 +80,9 @@ function mapPaymentDto(db: SqliteDb, row: Record<string, any>, accNames: Map<str
     amountCents: row.amount_cents,
     description: row.description,
     sourceAccountId: row.source_account_id ?? null,
-    sourceAccountName: row.source_account_id ? (accNames.get(row.source_account_id) ?? row.source_account_id) : null,
+    sourceAccountName: row.source_account_id
+      ? (accNames.get(row.source_account_id) ?? row.source_account_id)
+      : null,
     recipientName: row.recipient_name,
     recipientKey: row.recipient_key ?? null,
     recipientKeyType: row.recipient_key_type ?? null,
@@ -98,9 +106,9 @@ export function listPayments(
   today: string,
 ): PaymentsResponse {
   const accNames = new Map(loadAccounts(db, false).map((a) => [a.accountId, friendlyAccountName(a)]));
-  const rows = db
-    .prepare('SELECT * FROM payment_intents ORDER BY created_at DESC LIMIT 100')
-    .all() as Array<Record<string, any>>;
+  const rows = db.prepare('SELECT * FROM payment_intents ORDER BY created_at DESC LIMIT 100').all() as Array<
+    Record<string, any>
+  >;
   const recipients = (
     db.prepare('SELECT * FROM payment_recipients ORDER BY name').all() as Array<Record<string, any>>
   ).map(
@@ -131,7 +139,12 @@ export function createRecipient(
   const name = (input.name ?? '').trim();
   const keyType = detectPixKeyType(input.pixKey ?? '');
   if (!name) throw new HttpError(400, 'INVALID_BODY', 'Informe o nome do favorecido.');
-  if (!keyType) throw new HttpError(400, 'INVALID_BODY', 'Chave Pix inválida (CPF, CNPJ, e-mail, telefone ou aleatória).');
+  if (!keyType)
+    throw new HttpError(
+      400,
+      'INVALID_BODY',
+      'Chave Pix inválida (CPF, CNPJ, e-mail, telefone ou aleatória).',
+    );
   const pixKey = normalizePixKey(input.pixKey, keyType);
   const city = (input.city ?? 'SAO PAULO').trim().slice(0, 15).toUpperCase() || 'SAO PAULO';
   const id = `rec_${crypto.randomUUID().slice(0, 10)}`;
@@ -201,10 +214,15 @@ export function createPaymentIntent(
   if (existing) return mapPaymentDto(db, existing, accNames);
 
   const amountCents = Math.round(input.amountCents ?? 0);
-  if (amountCents <= 0) throw new HttpError(400, 'INVALID_BODY', 'O valor do pagamento deve ser maior que zero.');
+  if (amountCents <= 0)
+    throw new HttpError(400, 'INVALID_BODY', 'O valor do pagamento deve ser maior que zero.');
   const limitCheck = checkDailyPaymentLimit(getDailyUsedCents(db, today), amountCents, dailyLimitCents);
   if (!limitCheck.allowed) {
-    throw new HttpError(400, 'DAILY_LIMIT_EXCEEDED', 'Este pagamento ultrapassa o limite diário configurado.');
+    throw new HttpError(
+      400,
+      'DAILY_LIMIT_EXCEEDED',
+      'Este pagamento ultrapassa o limite diário configurado.',
+    );
   }
 
   let recipientName = (input.recipientName ?? '').trim();
@@ -216,7 +234,8 @@ export function createPaymentIntent(
   if (input.kind === 'brcode') {
     if (!brcodePayload) throw new HttpError(400, 'INVALID_BODY', 'Informe o código Pix Copia e Cola.');
     const parsed = parsePixBrCode(brcodePayload);
-    if (!parsed.valid) throw new HttpError(400, 'INVALID_BODY', 'Código Pix BR Code inválido (falha no CRC16).');
+    if (!parsed.valid)
+      throw new HttpError(400, 'INVALID_BODY', 'Código Pix BR Code inválido (falha no CRC16).');
     recipientName = recipientName || parsed.merchantName;
     recipientKey = parsed.pixKey;
     recipientKeyType = parsed.keyType;
@@ -275,7 +294,9 @@ export async function startPaymentAuthorization(
   today: string,
   id: string,
 ): Promise<PaymentIntentDto> {
-  const row = db.prepare('SELECT * FROM payment_intents WHERE id = ?').get(id) as Record<string, any> | undefined;
+  const row = db.prepare('SELECT * FROM payment_intents WHERE id = ?').get(id) as
+    | Record<string, any>
+    | undefined;
   if (!row) throw new HttpError(404, 'NOT_FOUND', 'Pagamento não encontrado.');
   if (!canTransitionPayment(row.status as PaymentStatus, 'awaiting_bank_auth')) {
     throw new HttpError(409, 'INVALID_STATE', 'Este pagamento não pode iniciar autorização no estado atual.');
@@ -301,7 +322,10 @@ export async function startPaymentAuthorization(
   db.prepare(
     'UPDATE payment_intents SET external_id = ?, status = ?, auth_url = ?, updated_at = ? WHERE id = ?',
   ).run(res.externalId, res.status, res.authUrl, now, id);
-  recordEvent(db, id, 'provider', 'authorization_started', { externalId: res.externalId, provider: provider.kind });
+  recordEvent(db, id, 'provider', 'authorization_started', {
+    externalId: res.externalId,
+    provider: provider.kind,
+  });
 
   const accNames = new Map(loadAccounts(db, false).map((a) => [a.accountId, friendlyAccountName(a)]));
   const updated = db.prepare('SELECT * FROM payment_intents WHERE id = ?').get(id) as Record<string, any>;
@@ -319,7 +343,9 @@ export function decideMockPayment(
   if (provider.kind !== 'mock') {
     throw new HttpError(400, 'INVALID_PROVIDER', 'Simulação só está disponível com PAYMENT_PROVIDER=mock.');
   }
-  const row = db.prepare('SELECT * FROM payment_intents WHERE id = ?').get(id) as Record<string, any> | undefined;
+  const row = db.prepare('SELECT * FROM payment_intents WHERE id = ?').get(id) as
+    | Record<string, any>
+    | undefined;
   if (!row) throw new HttpError(404, 'NOT_FOUND', 'Pagamento não encontrado.');
   const target: PaymentStatus = decision === 'approve' ? 'completed' : 'rejected';
   if (!canTransitionPayment(row.status as PaymentStatus, target)) {
@@ -388,16 +414,20 @@ export async function refreshPaymentStatus(
   provider: PaymentProvider,
   id: string,
 ): Promise<PaymentIntentDto> {
-  const row = db.prepare('SELECT * FROM payment_intents WHERE id = ?').get(id) as Record<string, any> | undefined;
+  const row = db.prepare('SELECT * FROM payment_intents WHERE id = ?').get(id) as
+    | Record<string, any>
+    | undefined;
   if (!row) throw new HttpError(404, 'NOT_FOUND', 'Pagamento não encontrado.');
   if (row.external_id && ['awaiting_bank_auth', 'authorized'].includes(row.status)) {
     const status = await provider.fetchStatus(row.external_id);
     if (status.status !== row.status && canTransitionPayment(row.status, status.status)) {
       const now = new Date().toISOString();
       db.prepare(
-        'UPDATE payment_intents SET status = ?, error_message = ?, updated_at = ?, completed_at = CASE WHEN ? = \'completed\' THEN ? ELSE completed_at END WHERE id = ?',
+        "UPDATE payment_intents SET status = ?, error_message = ?, updated_at = ?, completed_at = CASE WHEN ? = 'completed' THEN ? ELSE completed_at END WHERE id = ?",
       ).run(status.status, status.errorMessage ?? null, now, status.status, now, id);
-      recordEvent(db, id, 'provider', `status_${status.status}`, { errorMessage: status.errorMessage ?? null });
+      recordEvent(db, id, 'provider', `status_${status.status}`, {
+        errorMessage: status.errorMessage ?? null,
+      });
     }
   }
   const accNames = new Map(loadAccounts(db, false).map((a) => [a.accountId, friendlyAccountName(a)]));
@@ -410,7 +440,9 @@ export async function cancelPayment(
   provider: PaymentProvider,
   id: string,
 ): Promise<PaymentIntentDto> {
-  const row = db.prepare('SELECT * FROM payment_intents WHERE id = ?').get(id) as Record<string, any> | undefined;
+  const row = db.prepare('SELECT * FROM payment_intents WHERE id = ?').get(id) as
+    | Record<string, any>
+    | undefined;
   if (!row) throw new HttpError(404, 'NOT_FOUND', 'Pagamento não encontrado.');
   if (!canTransitionPayment(row.status as PaymentStatus, 'canceled')) {
     throw new HttpError(409, 'INVALID_STATE', 'Este pagamento já foi finalizado e não pode ser cancelado.');

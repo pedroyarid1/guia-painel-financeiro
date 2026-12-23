@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CATEGORY_TREE } from '../../../../server/src/domain/categories.ts';
+import { DonutChart, HorizontalBars, Sparkline } from '../../design/charts/index.ts';
 import { categoryTone } from '../../design/color.ts';
 import {
   Badge,
@@ -17,8 +18,14 @@ import {
   Tabs,
   Text,
 } from '../../design/components/index.ts';
-import { CategoryChip, CategoryIcon, Delta, Money, StatCard, SyncStatus } from '../../design/finance/index.ts';
-import { DonutChart, HorizontalBars, Sparkline } from '../../design/charts/index.ts';
+import {
+  CategoryChip,
+  CategoryIcon,
+  Delta,
+  Money,
+  StatCard,
+  SyncStatus,
+} from '../../design/finance/index.ts';
 import { Grid, GridItem, Page } from '../../design/page/Page.tsx';
 import { useTheme } from '../../design/providers/ThemeProvider.tsx';
 
@@ -60,12 +67,18 @@ export default function DesignPage() {
               Ações e estados
             </Text>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              <Button variant="filled" icon="sync">Filled</Button>
+              <Button variant="filled" icon="sync">
+                Filled
+              </Button>
               <Button variant="tonal">Tonal</Button>
               <Button variant="outlined">Outlined</Button>
               <Button variant="text">Text</Button>
-              <Button variant="danger" onClick={() => setDlg(true)}>Abrir dialog</Button>
-              <Button variant="tonal" onClick={() => setSheet(true)}>Abrir folha</Button>
+              <Button variant="danger" onClick={() => setDlg(true)}>
+                Abrir dialog
+              </Button>
+              <Button variant="tonal" onClick={() => setSheet(true)}>
+                Abrir folha
+              </Button>
             </div>
             <SegmentedButtons
               ariaLabel="Critério"
@@ -105,7 +118,12 @@ export default function DesignPage() {
               <Chip label="Conta" icon="account_balance" />
               <Chip label="Com remoção" onRemove={() => {}} />
             </ChipSet>
-            <Switch checked={sw} onChange={setSw} label="Aplicar regra ao histórico" description="Recategoriza lançamentos parecidos" />
+            <Switch
+              checked={sw}
+              onChange={setSw}
+              label="Aplicar regra ao histórico"
+              description="Recategoriza lançamentos parecidos"
+            />
           </Card>
         </GridItem>
 
@@ -116,14 +134,25 @@ export default function DesignPage() {
             </Text>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {sampleCats.map((c) => (
-                <CategoryChip key={c.id} name={c.name} color={c.color} icon={c.icon} selected={hoverCat === c.id} onClick={() => setHoverCat(c.id)} />
+                <CategoryChip
+                  key={c.id}
+                  name={c.name}
+                  color={c.color}
+                  icon={c.icon}
+                  selected={hoverCat === c.id}
+                  onClick={() => setHoverCat(c.id)}
+                />
               ))}
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
               {CATEGORY_TREE.slice(0, 10).map((c) => {
                 const t = categoryTone(c.color, theme);
                 return (
-                  <div key={c.id} title={`${c.name} (${t.color})`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+                  <div
+                    key={c.id}
+                    title={`${c.name} (${t.color})`}
+                    style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}
+                  >
                     <CategoryIcon color={c.color} icon={c.icon} size={36} />
                   </div>
                 );
@@ -164,7 +193,11 @@ export default function DesignPage() {
               ]}
             />
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <QrCode value="00020126330014br.gov.bcb.pix0111123456789015204000053039865802BR5907EXEMPLO6009SAO PAULO62070503***6304ABCD" size={96} label="QR Code exemplo" />
+              <QrCode
+                value="00020126330014br.gov.bcb.pix0111123456789015204000053039865802BR5907EXEMPLO6009SAO PAULO62070503***6304ABCD"
+                size={96}
+                label="QR Code exemplo"
+              />
               <Text variant="bodySmall" color="muted">
                 QR Code SVG gerado localmente com `uqr`, sem enviar dados a servidores externos.
               </Text>
@@ -178,7 +211,12 @@ export default function DesignPage() {
           Modais confirmam ações críticas (como pagamentos e exclusão de regras).
         </Text>
       </Dialog>
-      <DetailSheet open={sheet} onClose={() => setSheet(false)} title="Folha adaptativa" subtitle="SidePanel no desktop · BottomSheet no Android">
+      <DetailSheet
+        open={sheet}
+        onClose={() => setSheet(false)}
+        title="Folha adaptativa"
+        subtitle="SidePanel no desktop · BottomSheet no Android"
+      >
         <Text variant="bodyMedium">Arraste a alça superior para baixo no celular para fechar.</Text>
       </DetailSheet>
     </Page>

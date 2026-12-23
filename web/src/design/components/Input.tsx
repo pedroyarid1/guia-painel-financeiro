@@ -9,7 +9,16 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   suffix?: ReactNode;
 }
 
-export function TextField({ label, helper, error, prefix, suffix, className = '', id, ...rest }: TextFieldProps) {
+export function TextField({
+  label,
+  helper,
+  error,
+  prefix,
+  suffix,
+  className = '',
+  id,
+  ...rest
+}: TextFieldProps) {
   const inputId = id ?? (label ? `f_${label.toLowerCase().replace(/[^a-z0-9]/g, '_')}` : undefined);
   return (
     <div className={`md-field ${error ? 'has-error' : ''} ${className}`}>
@@ -56,7 +65,12 @@ export function SearchBar({
         className="md-search-input"
       />
       {value && (
-        <button type="button" className="md-search-clear" aria-label="Limpar busca" onClick={() => onChange('')}>
+        <button
+          type="button"
+          className="md-search-clear"
+          aria-label="Limpar busca"
+          onClick={() => onChange('')}
+        >
           <Icon name="close" size={18} />
         </button>
       )}

@@ -1,4 +1,13 @@
-import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, XAxis, YAxis } from 'recharts';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ReferenceLine,
+  ResponsiveContainer,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { categoryTone } from '../color.ts';
 import { formatCompactMoney, formatMonth } from '../format.ts';
 import { usePrivacy } from '../providers/PrivacyProvider.tsx';
@@ -56,7 +65,11 @@ export function StackedBars({
             if (typeof idx === 'number' && points[idx]) onSelect(points[idx].key);
           }}
         >
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--md-sys-color-outline-variant)" />
+          <CartesianGrid
+            strokeDasharray="3 3"
+            vertical={false}
+            stroke="var(--md-sys-color-outline-variant)"
+          />
           <XAxis
             dataKey="label"
             axisLine={false}
@@ -81,7 +94,13 @@ export function StackedBars({
           {series.map((s) => {
             const tone = categoryTone(s.color, theme);
             return (
-              <Bar key={s.id} dataKey={s.id} stackId="a" isAnimationActive={false} style={{ cursor: onSelect ? 'pointer' : 'default' }}>
+              <Bar
+                key={s.id}
+                dataKey={s.id}
+                stackId="a"
+                isAnimationActive={false}
+                style={{ cursor: onSelect ? 'pointer' : 'default' }}
+              >
                 {points.map((p) => (
                   <Cell
                     key={p.key}

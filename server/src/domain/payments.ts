@@ -172,7 +172,11 @@ export function canTransitionPayment(from: PaymentStatus, to: PaymentStatus): bo
   return ALLOWED_TRANSITIONS[from].includes(to);
 }
 
-export function checkDailyPaymentLimit(usedTodayCents: number, amountCents: number, limitCents: number): {
+export function checkDailyPaymentLimit(
+  usedTodayCents: number,
+  amountCents: number,
+  limitCents: number,
+): {
   allowed: boolean;
   remainingCents: number;
 } {

@@ -1,5 +1,5 @@
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { createContext, type ReactNode, useCallback, useContext, useRef, useState } from 'react';
 import { SPRINGS } from '../motion.ts';
 
 interface SnackbarItem {
@@ -37,7 +37,10 @@ export function SnackbarProvider({ children }: { children: ReactNode }) {
       if (timerRef.current) window.clearTimeout(timerRef.current);
       const id = seqRef.current++;
       setItem({ id, message, actionLabel: opts?.actionLabel, onAction: opts?.onAction });
-      timerRef.current = window.setTimeout(() => setItem((cur) => (cur?.id === id ? null : cur)), opts?.onAction ? 6000 : 3500);
+      timerRef.current = window.setTimeout(
+        () => setItem((cur) => (cur?.id === id ? null : cur)),
+        opts?.onAction ? 6000 : 3500,
+      );
     },
     [],
   );

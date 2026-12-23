@@ -17,7 +17,10 @@ describe('design system contrast and motion', () => {
       for (const cat of CATEGORY_TREE) {
         const tone = categoryTone(cat.color, theme);
         for (const sf of surfaces) {
-          expect(contrastRatio(tone.color, sf), `${theme} ${cat.name} mark vs surface`).toBeGreaterThanOrEqual(3.0);
+          expect(
+            contrastRatio(tone.color, sf),
+            `${theme} ${cat.name} mark vs surface`,
+          ).toBeGreaterThanOrEqual(3.0);
         }
         expect(
           contrastRatio(tone.onContainer, tone.container),

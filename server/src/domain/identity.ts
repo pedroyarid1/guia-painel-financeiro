@@ -84,7 +84,9 @@ export interface KeyableTx {
   billId?: string | null;
 }
 
-export function baseLocalKey(tx: Pick<KeyableTx, 'accountId' | 'providerId' | 'date' | 'spendCents' | 'description'>): string {
+export function baseLocalKey(
+  tx: Pick<KeyableTx, 'accountId' | 'providerId' | 'date' | 'spendCents' | 'description'>,
+): string {
   if (tx.providerId && tx.providerId.trim()) {
     return `p_${sha1Hex(`${tx.accountId}|${tx.providerId.trim()}`).slice(0, 24)}`;
   }

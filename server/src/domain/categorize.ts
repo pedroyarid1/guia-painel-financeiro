@@ -15,16 +15,25 @@ export const BRAND_RULES: Array<[RegExp, string]> = [
   [/\b(uber ?eats|99 ?food)\b/, '11020000'],
   [/\b(uber|99 ?(?:app|pop|taxi|tecnologia)|cabify|indriver)\b/, '19050000'],
   [/\b(apple music|youtube music|amazon music|spotify|deezer|tidal)\b/, '09030000'],
-  [/\b(netflix|disney|hbo ?max|hbo|max com|prime video|globoplay|youtube premium|paramount|crunchyroll)\b/, '09020000'],
+  [
+    /\b(netflix|disney|hbo ?max|hbo|max com|prime video|globoplay|youtube premium|paramount|crunchyroll)\b/,
+    '09020000',
+  ],
   [/\b(apple com bill|itunes|google one|icloud)\b/, '09040000'],
 ];
 
 export const KEYWORD_RULES: Array<[RegExp, string]> = [
   [/\b(salario|folha de pagamento|pro labore|holerite)\b/, '01010000'],
   [/\b(ifood|rappi|aiqfome|delivery)\b/, '11020000'],
-  [/\b(restaurante|hamburgueria|pizzaria|churrascaria|bistro|cafe|cafeteria|lanchonete|bar |boteco|outback|madero|starbucks|mcdonalds|burger king)\b/, '11010000'],
+  [
+    /\b(restaurante|hamburgueria|pizzaria|churrascaria|bistro|cafe|cafeteria|lanchonete|bar |boteco|outback|madero|starbucks|mcdonalds|burger king)\b/,
+    '11010000',
+  ],
   [/\b(padaria|hortifruti|acougue|feira|sacolao|panificadora)\b/, '10020000'],
-  [/\b(supermercado|mercado|carrefour|pao de acucar|assai|atacadao|extra |sams club|muffato|zaffi|hortifruti)\b/, '10010000'],
+  [
+    /\b(supermercado|mercado|carrefour|pao de acucar|assai|atacadao|extra |sams club|muffato|zaffi|hortifruti)\b/,
+    '10010000',
+  ],
   [/\b(posto|shell|ipiranga|petrobras|br mania|combustivel|gasolina|etanol|gnv)\b/, '19060000'],
   [/\b(estacionamento|estapar|park|valet)\b/, '19070000'],
   [/\b(pedagio|sem parar|veloe|conectcar|taggy)\b/, '19080000'],
@@ -49,7 +58,10 @@ export const KEYWORD_RULES: Array<[RegExp, string]> = [
   [/\b(academia|smart fit|bluefit|bio ritmo|wellhub|gympass|totalpass|crossfit|pilates)\b/, '07030000'],
   [/\b(curso|udemy|alura|coursera|faculdade|universidade|escola|colegio|mensalidade escolar)\b/, '07020000'],
   [/\b(sympla|eventim|ingresso|ticketmaster|cinema|cinemark|uci)\b/, '07040000'],
-  [/\b(amazon|mercado livre|mercadolivre|shopee|shein|aliexpress|magalu|magazine luiza|americanas|casas bahia)\b/, '08010000'],
+  [
+    /\b(amazon|mercado livre|mercadolivre|shopee|shein|aliexpress|magalu|magazine luiza|americanas|casas bahia)\b/,
+    '08010000',
+  ],
   [/\b(petz|cobasi|petshop|veterinar)\b/, '08030000'],
   [/\b(renner|zara|riachuelo|c&a|cea|hering|nike|adidas)\b/, '08040000'],
   [/\b(livraria|amazon kindle|saraiva|cultura)\b/, '08060000'],
@@ -99,7 +111,11 @@ const GENERIC_PATTERNS = new Set([
   'pg',
 ]);
 
-export function validateRulePattern(pattern: string): { allowed: boolean; normalized: string; reason: string | null } {
+export function validateRulePattern(pattern: string): {
+  allowed: boolean;
+  normalized: string;
+  reason: string | null;
+} {
   const normalized = normalizeText(pattern);
   if (normalized.length < 3) {
     return { allowed: false, normalized, reason: 'Informe ao menos 3 caracteres para a regra.' };
@@ -119,7 +135,10 @@ export function suggestedRulePattern(description: string, counterpartName?: stri
   let clean = normalizeText(raw);
   clean = clean
     .replace(/^(ifd|mp|pg|pag|ec|ebn|dl|sq|sumup|stone|cielo)\s+/g, '')
-    .replace(/^(pix enviado|pix recebido|compra no debito|compra cartao|pagamento efetuado|ted recebida|ted enviada)\s+/g, '')
+    .replace(
+      /^(pix enviado|pix recebido|compra no debito|compra cartao|pagamento efetuado|ted recebida|ted enviada)\s+/g,
+      '',
+    )
     .replace(/\bparc\s*\d+\s*\d+\b/g, '')
     .replace(/\b\d{2}\s*\d{2}\b/g, '')
     .replace(/\s+/g, ' ')
@@ -168,7 +187,8 @@ export interface CategorizeResult {
 }
 
 export function categorize(input: CategorizeInput): CategorizeResult {
-  const { tx, accountKind, isMovement, movementReason, manualCategoryId, rules, knownIds, refundCategoryId } = input;
+  const { tx, accountKind, isMovement, movementReason, manualCategoryId, rules, knownIds, refundCategoryId } =
+    input;
 
   // 1. Manual override
   if (manualCategoryId && knownIds.has(manualCategoryId)) {

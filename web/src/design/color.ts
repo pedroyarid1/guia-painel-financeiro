@@ -181,11 +181,23 @@ export interface CategoryToneResult {
 const SURFACE_CACHE: Record<ThemeMode, string[]> = {
   light: (() => {
     const s = buildThemeScheme(SEED_COLOR, 'light');
-    return [s.surface, s.surfaceContainerLow, s.surfaceContainer, s.surfaceContainerHigh, s.surfaceContainerHighest];
+    return [
+      s.surface,
+      s.surfaceContainerLow,
+      s.surfaceContainer,
+      s.surfaceContainerHigh,
+      s.surfaceContainerHighest,
+    ];
   })(),
   dark: (() => {
     const s = buildThemeScheme(SEED_COLOR, 'dark');
-    return [s.surface, s.surfaceContainerLow, s.surfaceContainer, s.surfaceContainerHigh, s.surfaceContainerHighest];
+    return [
+      s.surface,
+      s.surfaceContainerLow,
+      s.surfaceContainer,
+      s.surfaceContainerHigh,
+      s.surfaceContainerHighest,
+    ];
   })(),
 };
 

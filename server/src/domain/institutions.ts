@@ -29,7 +29,21 @@ export const INSTITUTION_PATTERNS: Array<[RegExp, string]> = [
   [/\b(banrisul)\b/, 'Banrisul'],
 ];
 
-const KEEP_UPPER = new Set(['XP', 'BTG', 'C6', 'BB', 'PJ', 'MEI', 'CDB', 'LCI', 'LCA', 'SX', 'ETF', 'FII', 'PF']);
+const KEEP_UPPER = new Set([
+  'XP',
+  'BTG',
+  'C6',
+  'BB',
+  'PJ',
+  'MEI',
+  'CDB',
+  'LCI',
+  'LCA',
+  'SX',
+  'ETF',
+  'FII',
+  'PF',
+]);
 
 export function titleCase(raw: string): string {
   return raw
@@ -78,7 +92,9 @@ export function inferItemInstitution(
   if (connectorName && !isProxyConnector(connectorName)) {
     return connectorName.trim();
   }
-  const fromAccounts = mostVoted(accountTexts.map((a) => matchInstitution(`${a.name} ${a.marketingName ?? ''}`)));
+  const fromAccounts = mostVoted(
+    accountTexts.map((a) => matchInstitution(`${a.name} ${a.marketingName ?? ''}`)),
+  );
   if (fromAccounts) return fromAccounts;
 
   const fromIssuers = mostVoted(investmentIssuers.map((i) => matchInstitution(i ?? '')));
@@ -110,7 +126,9 @@ export function friendlyAccountName(input: {
   const isGeneric =
     !norm ||
     norm === instNorm ||
-    /\b(conta corrente|checking account|nu pagamentos|banco santander|pessoa fisica|conta digital|conta)\b/.test(norm);
+    /\b(conta corrente|checking account|nu pagamentos|banco santander|pessoa fisica|conta digital|conta)\b/.test(
+      norm,
+    );
   if (isGeneric) {
     const label = /SAVINGS/i.test(input.subtype ?? '') ? 'Poupança' : 'Conta';
     return `${input.institution} · ${label}`;

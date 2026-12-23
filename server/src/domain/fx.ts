@@ -23,7 +23,11 @@ export function latestFxRate(
   return best ? { rate: best.value, date: best.date } : null;
 }
 
-export function convertToBrlCents(amountCents: number, currency: CurrencyCode, fxRate: number | null): number {
+export function convertToBrlCents(
+  amountCents: number,
+  currency: CurrencyCode,
+  fxRate: number | null,
+): number {
   if (currency === 'BRL') return Math.round(amountCents);
   if (fxRate === null || fxRate <= 0) return 0;
   return Math.round(amountCents * fxRate);

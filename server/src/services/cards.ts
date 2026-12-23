@@ -26,7 +26,8 @@ export function getCards(db: SqliteDb, today: string): CardsResponse {
     }
 
     const openTxs = accTxs.filter((t) => t.statementMonth === cycle.month && !t.billId);
-    const openFallbackTxs = openTxs.length > 0 ? openTxs : accTxs.filter((t) => t.statementMonth === currentMonth);
+    const openFallbackTxs =
+      openTxs.length > 0 ? openTxs : accTxs.filter((t) => t.statementMonth === currentMonth);
     const currentBill: CardBillDto = {
       billId: null,
       month: cycle.month,
@@ -63,7 +64,8 @@ export function getCards(db: SqliteDb, today: string): CardsResponse {
       };
     });
 
-    const billCheckAvailable = previousBills.length < 3 || mismatchCount / Math.max(1, previousBills.length) < 0.5;
+    const billCheckAvailable =
+      previousBills.length < 3 || mismatchCount / Math.max(1, previousBills.length) < 0.5;
     const limitCents = acc.creditLimitCents ?? 0;
     const usedCents = cardDebtCents(acc);
     const availableCents = Math.max(0, limitCents - usedCents);

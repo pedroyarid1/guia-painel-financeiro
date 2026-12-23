@@ -70,8 +70,18 @@ describe('spending forecast, recurring and duplicate charges', () => {
       mkTx({ description: 'Netflix', date: '2026-09-05', spendCents: 4990 }),
       mkTx({ description: 'Netflix', date: '2026-10-05', spendCents: 4990 }),
       mkTx({ description: 'Netflix', date: '2026-11-05', spendCents: 5990 }),
-      mkTx({ description: 'TV Loja PARC 01/10', date: '2026-10-05', spendCents: 30000, totalInstallments: 10 }),
-      mkTx({ description: 'TV Loja PARC 02/10', date: '2026-11-05', spendCents: 30000, totalInstallments: 10 }),
+      mkTx({
+        description: 'TV Loja PARC 01/10',
+        date: '2026-10-05',
+        spendCents: 30000,
+        totalInstallments: 10,
+      }),
+      mkTx({
+        description: 'TV Loja PARC 02/10',
+        date: '2026-11-05',
+        spendCents: 30000,
+        totalInstallments: 10,
+      }),
       mkTx({ description: 'Futuro Nubank', date: '2026-12-05', spendCents: 9900 }),
       mkTx({ description: 'Futuro Nubank', date: '2027-01-05', spendCents: 9900 }),
     ];
@@ -87,7 +97,13 @@ describe('spending forecast, recurring and duplicate charges', () => {
       mkTx({ localKey: 'd2', description: 'Padaria Sol', date: '2026-11-09', spendCents: 4500 }),
       mkTx({ localKey: 'r1', description: 'Cafe Lua', date: '2026-11-07', spendCents: 3200 }),
       mkTx({ localKey: 'r2', description: 'Cafe Lua', date: '2026-11-08', spendCents: 3200 }),
-      mkTx({ localKey: 'rf', description: 'Estorno Cafe Lua', date: '2026-11-09', type: 'CREDIT', spendCents: -3200 }),
+      mkTx({
+        localKey: 'rf',
+        description: 'Estorno Cafe Lua',
+        date: '2026-11-09',
+        type: 'CREDIT',
+        spendCents: -3200,
+      }),
     ];
     const dupes = findDuplicateCharges(txs, '2026-11-10', 3, 35);
     expect(dupes).toHaveLength(1);

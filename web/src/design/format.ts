@@ -90,12 +90,16 @@ function titleWords(str: string): string {
   return str
     .split(/\s+/)
     .filter(Boolean)
-    .map((w) => (w.length <= 2 && /^(de|da|do|e|em|via)$/i.test(w) ? w.toLowerCase() : w[0].toUpperCase() + w.slice(1).toLowerCase()))
+    .map((w) =>
+      w.length <= 2 && /^(de|da|do|e|em|via)$/i.test(w)
+        ? w.toLowerCase()
+        : w[0].toUpperCase() + w.slice(1).toLowerCase(),
+    )
     .join(' ');
 }
 
 export function prettyDescription(raw: string): string {
-  let clean = (raw ?? '')
+  const clean = (raw ?? '')
     .replace(/^(IFD\*|MP\s*\*|PG\s*\*|PAG\*|EC\s*\*|SQ\s*\*|DL\s*\*)/i, '')
     .replace(/\s*\bPARC(?:ELA)?\.?\s*\d{1,2}\s*\/\s*\d{1,2}\b/gi, '')
     .replace(/\s+/g, ' ')

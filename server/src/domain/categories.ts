@@ -469,7 +469,10 @@ export function categoryTree(records: CategoryRecord[]): CategoryNode[] {
   return [...parents.values()];
 }
 
-export function mapPluggyCategory(pluggyCategoryId: string | null | undefined, knownIds: Set<string>): string | null {
+export function mapPluggyCategory(
+  pluggyCategoryId: string | null | undefined,
+  knownIds: Set<string>,
+): string | null {
   if (!pluggyCategoryId) return null;
   const clean = pluggyCategoryId.trim();
   if (!VALID_ID.test(clean)) return null;

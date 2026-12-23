@@ -135,28 +135,55 @@ export default function InvestmentsPage() {
           return (
             <Grid>
               <GridItem md={12}>
-                <Card variant="primary" style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16, alignItems: 'center' }}>
+                <Card
+                  variant="primary"
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: 16,
+                    alignItems: 'center',
+                  }}
+                >
                   <div>
-                    <Text variant="labelLarge" color="inherit">Patrimônio investido</Text>
-                    <Text variant="displayMedium" emphasized color="inherit"><Money cents={d.totalCents} /></Text>
-                    <Text variant="bodySmall" color="inherit">{d.positions.length} posição(ões) ativa(s)</Text>
+                    <Text variant="labelLarge" color="inherit">
+                      Patrimônio investido
+                    </Text>
+                    <Text variant="displayMedium" emphasized color="inherit">
+                      <Money cents={d.totalCents} />
+                    </Text>
+                    <Text variant="bodySmall" color="inherit">
+                      {d.positions.length} posição(ões) ativa(s)
+                    </Text>
                   </div>
                   {perfRes.data?.portfolioPct !== null && perfRes.data?.portfolioPct !== undefined && (
                     <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>
                       <div>
-                        <Text variant="labelSmall" color="inherit">Carteira</Text>
-                        <Text variant="titleLarge" emphasized color="inherit">{formatPct(perfRes.data.portfolioPct)}</Text>
+                        <Text variant="labelSmall" color="inherit">
+                          Carteira
+                        </Text>
+                        <Text variant="titleLarge" emphasized color="inherit">
+                          {formatPct(perfRes.data.portfolioPct)}
+                        </Text>
                       </div>
                       {perfRes.data.cdiPct !== null && (
                         <div>
-                          <Text variant="labelSmall" color="inherit">CDI</Text>
-                          <Text variant="titleLarge" color="inherit">{formatPct(perfRes.data.cdiPct)}</Text>
+                          <Text variant="labelSmall" color="inherit">
+                            CDI
+                          </Text>
+                          <Text variant="titleLarge" color="inherit">
+                            {formatPct(perfRes.data.cdiPct)}
+                          </Text>
                         </div>
                       )}
                       {perfRes.data.ipcaPct !== null && (
                         <div>
-                          <Text variant="labelSmall" color="inherit">IPCA</Text>
-                          <Text variant="titleLarge" color="inherit">{formatPct(perfRes.data.ipcaPct)}</Text>
+                          <Text variant="labelSmall" color="inherit">
+                            IPCA
+                          </Text>
+                          <Text variant="titleLarge" color="inherit">
+                            {formatPct(perfRes.data.ipcaPct)}
+                          </Text>
                         </div>
                       )}
                     </div>
@@ -193,7 +220,13 @@ export default function InvestmentsPage() {
                             ? `${formatDate(scrubPerf.date, true)} · Carteira ${Number(scrubPerf.portfolio).toFixed(2)}`
                             : 'Carteira vs. CDI vs. IPCA'
                         }
-                        action={<InfoHint label="TWR" title="Rentabilidade ponderada no tempo" body={TEXTS.twrDef} />}
+                        action={
+                          <InfoHint
+                            label="TWR"
+                            title="Rentabilidade ponderada no tempo"
+                            body={TEXTS.twrDef}
+                          />
+                        }
                       />
                       <AreaTrend
                         mode="line"
@@ -214,7 +247,8 @@ export default function InvestmentsPage() {
                 <GridItem md={12}>
                   <Card variant="tonal">
                     <Text variant="bodyMedium" color="muted">
-                      Os gráficos de evolução e rentabilidade começam a desenhar a partir do segundo dia de sincronização.
+                      Os gráficos de evolução e rentabilidade começam a desenhar a partir do segundo dia de
+                      sincronização.
                     </Text>
                   </Card>
                 </GridItem>
@@ -234,7 +268,11 @@ export default function InvestmentsPage() {
                     ]}
                   />
                   <div style={{ marginTop: 14 }}>
-                    {allocTab === 'class' ? <TreemapChart items={allocItems} /> : <HorizontalBars items={allocItems} />}
+                    {allocTab === 'class' ? (
+                      <TreemapChart items={allocItems} />
+                    ) : (
+                      <HorizontalBars items={allocItems} />
+                    )}
                   </div>
                 </Card>
               </GridItem>
@@ -257,7 +295,11 @@ export default function InvestmentsPage() {
                         subtitle={`${pos.institution} · ${pos.assetClass}${pos.rateLabel ? ` · ${pos.rateLabel}` : ''}`}
                         trailing={
                           <div style={{ textAlign: 'right' }}>
-                            <div><strong><Money cents={pos.balanceCents} /></strong></div>
+                            <div>
+                              <strong>
+                                <Money cents={pos.balanceCents} />
+                              </strong>
+                            </div>
                             {pos.manual && pos.currency !== 'BRL' && pos.originalBalanceCents !== null && (
                               <div className="md-text--labelSmall md-text-color--muted">
                                 <Money cents={pos.originalBalanceCents} currency={pos.currency} />
@@ -275,7 +317,10 @@ export default function InvestmentsPage() {
               {d.maturities.length > 0 && (
                 <GridItem md={5}>
                   <Card variant="elevated" style={{ height: '100%' }}>
-                    <SectionHeader title="Linha do tempo de vencimentos" subtitle="Renda fixa (exclui Caixinhas)" />
+                    <SectionHeader
+                      title="Linha do tempo de vencimentos"
+                      subtitle="Renda fixa (exclui Caixinhas)"
+                    />
                     <TimelineChart
                       items={d.maturities.map((m) => ({
                         id: m.investmentId,
@@ -301,10 +346,14 @@ export default function InvestmentsPage() {
       >
         {selectedPos && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <Text variant="displayMedium" emphasized><Money cents={selectedPos.balanceCents} /></Text>
+            <Text variant="displayMedium" emphasized>
+              <Money cents={selectedPos.balanceCents} />
+            </Text>
             {selectedPos.manual && selectedPos.currency !== 'BRL' && selectedPos.fxRate && (
               <Text variant="bodySmall" color="muted">
-                Valor original: <Money cents={selectedPos.originalBalanceCents ?? 0} currency={selectedPos.currency} /> · PTAX {selectedPos.fxRate.toFixed(4).replace('.', ',')}
+                Valor original:{' '}
+                <Money cents={selectedPos.originalBalanceCents ?? 0} currency={selectedPos.currency} /> · PTAX{' '}
+                {selectedPos.fxRate.toFixed(4).replace('.', ',')}
               </Text>
             )}
             {selectedPos.members.length > 1 && (
@@ -334,8 +383,12 @@ export default function InvestmentsPage() {
         title="Adicionar investimento manual"
         actions={
           <>
-            <Button variant="text" onClick={() => setFormOpen(false)}>Cancelar</Button>
-            <Button variant="filled" loading={saving} onClick={() => void submitManual()}>Salvar</Button>
+            <Button variant="text" onClick={() => setFormOpen(false)}>
+              Cancelar
+            </Button>
+            <Button variant="filled" loading={saving} onClick={() => void submitManual()}>
+              Salvar
+            </Button>
           </>
         }
       >
@@ -351,21 +404,62 @@ export default function InvestmentsPage() {
         {mKind === 'asset' ? (
           <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
             <div style={{ flex: 1 }}>
-              <TextField label="Ticker (ex.: VOO, AAPL, IVVB11.SA, BTC-USD)" value={mTicker} onChange={(e) => setMTicker(e.target.value)} />
+              <TextField
+                label="Ticker (ex.: VOO, AAPL, IVVB11.SA, BTC-USD)"
+                value={mTicker}
+                onChange={(e) => setMTicker(e.target.value)}
+              />
             </div>
-            <Button variant="tonal" onClick={() => void handleLookup()}>Buscar</Button>
+            <Button variant="tonal" onClick={() => void handleLookup()}>
+              Buscar
+            </Button>
           </div>
         ) : null}
-        <TextField label="Nome" value={mName} onChange={(e) => setMName(e.target.value)} placeholder="Ex.: Caixa em dólar" />
-        <TextField label="Instituição" value={mInstitution} onChange={(e) => setMInstitution(e.target.value)} />
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-          <Select label="Classe" value={mClass} onChange={(e) => setMClass(e.target.value as AssetClass)} options={ASSET_CLASSES.map((c) => ({ value: c, label: c }))} />
-          <Select label="Moeda" value={mCurrency} onChange={(e) => setMCurrency(e.target.value as CurrencyCode)} options={[{ value: 'USD', label: 'USD' }, { value: 'BRL', label: 'BRL' }, { value: 'EUR', label: 'EUR' }]} />
+        <TextField
+          label="Nome"
+          value={mName}
+          onChange={(e) => setMName(e.target.value)}
+          placeholder="Ex.: Caixa em dólar"
+        />
+        <TextField
+          label="Instituição"
+          value={mInstitution}
+          onChange={(e) => setMInstitution(e.target.value)}
+        />
+        <div
+          style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10 }}
+        >
+          <Select
+            label="Classe"
+            value={mClass}
+            onChange={(e) => setMClass(e.target.value as AssetClass)}
+            options={ASSET_CLASSES.map((c) => ({ value: c, label: c }))}
+          />
+          <Select
+            label="Moeda"
+            value={mCurrency}
+            onChange={(e) => setMCurrency(e.target.value as CurrencyCode)}
+            options={[
+              { value: 'USD', label: 'USD' },
+              { value: 'BRL', label: 'BRL' },
+              { value: 'EUR', label: 'EUR' },
+            ]}
+          />
         </div>
         {mKind === 'asset' ? (
-          <TextField label="Quantidade de cotas" value={mQty} onChange={(e) => setMQty(e.target.value)} placeholder="Ex.: 4" />
+          <TextField
+            label="Quantidade de cotas"
+            value={mQty}
+            onChange={(e) => setMQty(e.target.value)}
+            placeholder="Ex.: 4"
+          />
         ) : (
-          <TextField label={`Valor na moeda (${mCurrency})`} value={mValue} onChange={(e) => setMValue(e.target.value)} placeholder="Ex.: 1250,00" />
+          <TextField
+            label={`Valor na moeda (${mCurrency})`}
+            value={mValue}
+            onChange={(e) => setMValue(e.target.value)}
+            placeholder="Ex.: 1250,00"
+          />
         )}
       </Dialog>
     </Page>

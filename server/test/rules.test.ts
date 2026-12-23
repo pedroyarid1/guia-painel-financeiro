@@ -110,8 +110,22 @@ describe('money, dates and identity', () => {
     expect(pKey.startsWith('p_')).toBe(true);
 
     const assigned = assignLocalKeys([
-      { accountId: 'a1', providerId: null, pluggyId: 'id-b', date: '2026-11-10', spendCents: 1500, description: 'Cafe' },
-      { accountId: 'a1', providerId: null, pluggyId: 'id-a', date: '2026-11-10', spendCents: 1500, description: 'Cafe' },
+      {
+        accountId: 'a1',
+        providerId: null,
+        pluggyId: 'id-b',
+        date: '2026-11-10',
+        spendCents: 1500,
+        description: 'Cafe',
+      },
+      {
+        accountId: 'a1',
+        providerId: null,
+        pluggyId: 'id-a',
+        date: '2026-11-10',
+        spendCents: 1500,
+        description: 'Cafe',
+      },
     ]);
     expect(assigned[1].localKey.startsWith('f_')).toBe(true);
     expect(assigned[1].localKey.endsWith('_2')).toBe(false);
@@ -152,7 +166,12 @@ describe('categories, categorization, movements and flow', () => {
     });
     expect(cat.categoryId).toBe('11020000');
 
-    const jcp = makeTx({ type: 'CREDIT', spendCents: -15000, description: 'JCP PETR4', pluggyCategoryId: '02020000' });
+    const jcp = makeTx({
+      type: 'CREDIT',
+      spendCents: -15000,
+      description: 'JCP PETR4',
+      pluggyCategoryId: '02020000',
+    });
     const jcpCat = categorize({
       tx: jcp,
       accountKind: 'BANK',
@@ -184,8 +203,20 @@ describe('categories, categorization, movements and flow', () => {
   it('pairs own transfers across bank accounts and blocks generic rule patterns', () => {
     const a1 = makeAcc({ accountId: 'a1' });
     const a2 = makeAcc({ accountId: 'a2' });
-    const t1 = makeTx({ localKey: 't1', accountId: 'a1', date: '2026-11-05', type: 'DEBIT', spendCents: 200000 });
-    const t2 = makeTx({ localKey: 't2', accountId: 'a2', date: '2026-11-06', type: 'CREDIT', spendCents: -200000 });
+    const t1 = makeTx({
+      localKey: 't1',
+      accountId: 'a1',
+      date: '2026-11-05',
+      type: 'DEBIT',
+      spendCents: 200000,
+    });
+    const t2 = makeTx({
+      localKey: 't2',
+      accountId: 'a2',
+      date: '2026-11-06',
+      type: 'CREDIT',
+      spendCents: -200000,
+    });
     const pairs = pairOwnTransfers(
       [t1, t2],
       new Map([

@@ -112,7 +112,10 @@ function basePurchaseDesc(description: string): string {
 /**
  * Detects full-purchase rows emitted alongside monthly installments (common in XP cards).
  */
-export function findFullPurchaseDuplicates(txs: TxRecord[], accountsById: Map<string, AccountRecord>): Map<string, string> {
+export function findFullPurchaseDuplicates(
+  txs: TxRecord[],
+  accountsById: Map<string, AccountRecord>,
+): Map<string, string> {
   const dupes = new Map<string, string>();
   const creditByAccount = new Map<string, TxRecord[]>();
 

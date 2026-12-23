@@ -41,7 +41,9 @@ describe('ux-review accounting invariant across screens and criteria', () => {
       for (const m of months) {
         const sp = (await (await app.request(`/api/spending?month=${m}&basis=${basis}`)).json()) as any;
         const ov = (await (await app.request(`/api/overview?month=${m}&basis=${basis}`)).json()) as any;
-        const cf = (await (await app.request(`/api/spending/cashflow?month=${m}&basis=${basis}`)).json()) as any;
+        const cf = (await (
+          await app.request(`/api/spending/cashflow?month=${m}&basis=${basis}`)
+        ).json()) as any;
 
         const catSum = sp.categories.reduce((s: number, c: any) => s + c.amountCents, 0);
         const bar = monthly.series.find((p: any) => p.month === m)?.totalCents;

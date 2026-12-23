@@ -1,19 +1,37 @@
-import type { SyncRunDto } from '../../../shared/types.ts';
-import { getSetting, loadCustomCategoriesFile, seedCategories, setSetting, type SqliteDb } from '../db/index.ts';
-import { loadAccounts, loadAccountSnapshots, loadBills, loadCategories, loadInvestments, loadTransactions } from '../db/rows.ts';
+import type { InsightThresholds, SyncRunDto } from '../../../shared/types.ts';
+import {
+  getSetting,
+  loadCustomCategoriesFile,
+  type SqliteDb,
+  seedCategories,
+  setSetting,
+} from '../db/index.ts';
+import {
+  loadAccountSnapshots,
+  loadAccounts,
+  loadBills,
+  loadCategories,
+  loadInvestments,
+  loadTransactions,
+} from '../db/rows.ts';
 import { addDays, diffDays, todayBrasilia } from '../domain/dates.ts';
 import { assignLocalKeys } from '../domain/identity.ts';
 import { generateInsights } from '../domain/insights.ts';
 import { friendlyAccountName, inferItemInstitution } from '../domain/institutions.ts';
 import { groupPositions } from '../domain/investments.ts';
 import { normalizeText } from '../domain/money.ts';
-import { mapAccountRow, mapBillRow, mapInvestmentRow, mapInvestmentTxRow, mapTransactionInput } from '../sources/mapping.ts';
+import {
+  mapAccountRow,
+  mapBillRow,
+  mapInvestmentRow,
+  mapInvestmentTxRow,
+  mapTransactionInput,
+} from '../sources/mapping.ts';
 import type { DataSource, SourceTransactionLike } from '../sources/types.ts';
 import { recomputeAutoHiddenAccounts } from './accounts.ts';
 import { refreshBenchmarks } from './benchmarks.ts';
 import { deriveTransactions } from './derive.ts';
 import { refreshTrackedTickers } from './prices.ts';
-import type { InsightThresholds } from '../../../shared/types.ts';
 
 let activeSync = false;
 let activeMarketPromise: Promise<string[]> | null = null;
@@ -102,7 +120,9 @@ export function storeTransactions(
   );
   const usedPending = new Set<string>();
 
-  const migrateOverride = db.prepare('UPDATE OR IGNORE manual_overrides SET local_key = ? WHERE local_key = ?');
+  const migrateOverride = db.prepare(
+    'UPDATE OR IGNORE manual_overrides SET local_key = ? WHERE local_key = ?',
+  );
   const deleteOldOverride = db.prepare('DELETE FROM manual_overrides WHERE local_key = ?');
   const upsertTx = db.prepare(`
     INSERT INTO transactions (
@@ -201,18 +221,21 @@ export function computeAndSaveInsights(db: SqliteDb, today: string, thresholds: 
   const txs = loadTransactions(db, false);
   const cats = loadCategories(db);
   const categoriesById = new Map(cats.map((c) => [c.id, c]));
-  const items = db.prepare('SELECT * FROM items').all().map((r: any) => ({
-    itemId: r.item_id,
-    institution: r.institution,
-    connectorName: r.connector_name,
-    status: r.status,
-    executionStatus: r.execution_status,
-    sourceUpdatedAt: r.source_updated_at,
-    consentExpiresAt: r.consent_expires_at,
-    lastSyncAt: r.last_sync_at,
-    alert: r.alert,
-    alertKind: r.alert_kind ?? null,
-  }));
+  const items = db
+    .prepare('SELECT * FROM items')
+    .all()
+    .map((r: any) => ({
+      itemId: r.item_id,
+      institution: r.institution,
+      connectorName: r.connector_name,
+      status: r.status,
+      executionStatus: r.execution_status,
+      sourceUpdatedAt: r.source_updated_at,
+      consentExpiresAt: r.consent_expires_at,
+      lastSyncAt: r.last_sync_at,
+      alert: r.alert,
+      alertKind: r.alert_kind ?? null,
+    }));
   const accountSnapshots = loadAccountSnapshots(db, addDays(today, -60));
   const investments = loadInvestments(db, true);
   const positions = groupPositions(investments);
@@ -231,26 +254,43 @@ export function computeAndSaveInsights(db: SqliteDb, today: string, thresholds: 
     .get(currentMonth) as { cnt: number };
 
   const manualValueItems = db
-    .prepare("SELECT id, name, reference_date FROM manual_investments WHERE deleted_at IS NULL AND kind = 'value'")
+    .prepare(
+      "SELECT id, name, reference_date FROM manual_investments WHERE deleted_at IS NULL AND kind = 'value'",
+    )
     .all() as Array<{ id: number; name: string; reference_date: string }>;
 
   const creditAccounts = loadAccounts(db, true).filter((a) => a.kind === 'CREDIT');
   const bills = loadBills(db);
   const cardSummaries = creditAccounts.map((acc) => {
-    const accBills = bills.filter((b) => b.accountId === acc.accountId).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+    const accBills = bills
+      .filter((b) => b.accountId === acc.accountId)
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
     let mismatchCount = 0;
     const prevTotals: number[] = [];
     for (const b of accBills.slice(-6)) {
       const sum = txs
-        .filter((t) => t.accountId === acc.accountId && t.billId === b.billId && t.flow === 'expense' && !t.isDuplicate)
+        .filter(
+          (t) =>
+            t.accountId === acc.accountId && t.billId === b.billId && t.flow === 'expense' && !t.isDuplicate,
+        )
         .reduce((s, t) => s + t.spendCents, 0);
       prevTotals.push(sum);
-      if (b.totalCents > 0 && Math.abs(sum - b.totalCents) > 2000 && Math.abs(sum - b.totalCents) / b.totalCents > 0.02) {
+      if (
+        b.totalCents > 0 &&
+        Math.abs(sum - b.totalCents) > 2000 &&
+        Math.abs(sum - b.totalCents) / b.totalCents > 0.02
+      ) {
         mismatchCount += 1;
       }
     }
     const openSum = txs
-      .filter((t) => t.accountId === acc.accountId && t.statementMonth === currentMonth && t.flow === 'expense' && !t.isDuplicate)
+      .filter(
+        (t) =>
+          t.accountId === acc.accountId &&
+          t.statementMonth === currentMonth &&
+          t.flow === 'expense' &&
+          !t.isDuplicate,
+      )
       .reduce((s, t) => s + t.spendCents, 0);
     const billCheckAvailable = accBills.length < 3 || mismatchCount / Math.max(1, accBills.length) < 0.5;
     return {
@@ -271,7 +311,11 @@ export function computeAndSaveInsights(db: SqliteDb, today: string, thresholds: 
     accountSnapshots,
     investments,
     positions,
-    manualValueItems: manualValueItems.map((m) => ({ id: m.id, name: m.name, referenceDate: m.reference_date })),
+    manualValueItems: manualValueItems.map((m) => ({
+      id: m.id,
+      name: m.name,
+      referenceDate: m.reference_date,
+    })),
     cards: cardSummaries,
     reviewCount: reviewRow?.cnt ?? 0,
   });
@@ -354,13 +398,16 @@ export async function runSync(
     }
 
     const itemIds = source.listItemIds();
-    const isInitialGlobal = (db.prepare('SELECT COUNT(*) AS cnt FROM transactions').get() as { cnt: number }).cnt === 0;
+    const isInitialGlobal =
+      (db.prepare('SELECT COUNT(*) AS cnt FROM transactions').get() as { cnt: number }).cnt === 0;
 
     for (const itemId of itemIds) {
       try {
         // Compute dynamic incremental window per item (min(today-45d, last_tx_sync_at-7d), capped at 365d)
         const oldestSync = db
-          .prepare('SELECT MIN(last_tx_sync_at) AS minSync FROM accounts WHERE item_id = ? AND is_removed = 0')
+          .prepare(
+            'SELECT MIN(last_tx_sync_at) AS minSync FROM accounts WHERE item_id = ? AND is_removed = 0',
+          )
           .get(itemId) as { minSync: string | null };
         let fromDate = addDays(today, -45);
         if (isInitialGlobal || !oldestSync?.minSync) {
@@ -380,8 +427,7 @@ export async function runSync(
         );
 
         const consentExpiresAt =
-          bundle.item.consentExpiresAt ??
-          (options.authorizedAt ? addDays(options.authorizedAt, 365) : null);
+          bundle.item.consentExpiresAt ?? (options.authorizedAt ? addDays(options.authorizedAt, 365) : null);
 
         let alert: string | null = null;
         let alertKind: string | null = null;
@@ -389,7 +435,9 @@ export async function runSync(
 
         // Guard against empty_read when authorization expires
         const prevAccCount = (
-          db.prepare('SELECT COUNT(*) AS cnt FROM accounts WHERE item_id = ? AND is_removed = 0').get(itemId) as {
+          db
+            .prepare('SELECT COUNT(*) AS cnt FROM accounts WHERE item_id = ? AND is_removed = 0')
+            .get(itemId) as {
             cnt: number;
           }
         ).cnt;
@@ -486,7 +534,12 @@ export async function runSync(
           const row = mapAccountRow(acc, institution, startedAt);
           upsertAccount.run(row);
           accountsCount += 1;
-          upsertSnapAcc.run(row.accountId, today, row.balanceCents, row.kind === 'CREDIT' ? Math.max(0, row.balanceCents) : null);
+          upsertSnapAcc.run(
+            row.accountId,
+            today,
+            row.balanceCents,
+            row.kind === 'CREDIT' ? Math.max(0, row.balanceCents) : null,
+          );
 
           const rawTxs = bundle.transactionsByAccount.get(acc.id) ?? [];
           const txRes = storeTransactions(db, acc.id, rawTxs, fromDate, startedAt, isInitialGlobal);
@@ -498,7 +551,11 @@ export async function runSync(
             alert = consentExpired
               ? 'Autorização expirada: leitura de transações retornou vazia. Dados locais preservados.'
               : 'Leitura de transações retornou vazia. Dados locais preservados.';
-            db.prepare('UPDATE items SET alert = ?, alert_kind = ? WHERE item_id = ?').run(alert, alertKind, itemId);
+            db.prepare('UPDATE items SET alert = ?, alert_kind = ? WHERE item_id = ?').run(
+              alert,
+              alertKind,
+              itemId,
+            );
             warnings.push(`${institution}: ${alert}`);
           } else {
             db.prepare('UPDATE accounts SET last_tx_sync_at = ? WHERE account_id = ?').run(startedAt, acc.id);
@@ -511,7 +568,9 @@ export async function runSync(
 
         // Investments with empty_read guard
         const prevInvCount = (
-          db.prepare('SELECT COUNT(*) AS cnt FROM investments WHERE item_id = ? AND is_removed = 0').get(itemId) as {
+          db
+            .prepare('SELECT COUNT(*) AS cnt FROM investments WHERE item_id = ? AND is_removed = 0')
+            .get(itemId) as {
             cnt: number;
           }
         ).cnt;
@@ -601,7 +660,9 @@ export async function runSync(
     }
 
     // Seed retroactive snapshots once in mock mode for rich initial charts
-    const snapCount = (db.prepare('SELECT COUNT(*) AS cnt FROM investment_snapshots').get() as { cnt: number }).cnt;
+    const snapCount = (
+      db.prepare('SELECT COUNT(*) AS cnt FROM investment_snapshots').get() as { cnt: number }
+    ).cnt;
     if (source.seedInitialSnapshots && snapCount < 100) {
       const seed = source.seedInitialSnapshots();
       const insAcc = db.prepare(
@@ -611,8 +672,10 @@ export async function runSync(
         'INSERT OR IGNORE INTO investment_snapshots (investment_id, date, balance_cents, amount_cents, quantity) VALUES (?, ?, ?, ?, ?)',
       );
       db.transaction(() => {
-        for (const s of seed.accountSnapshots) insAcc.run(s.accountId, s.date, s.balanceCents, s.liabilityCents);
-        for (const s of seed.investmentSnapshots) insInv.run(s.investmentId, s.date, s.balanceCents, s.amountCents, s.quantity);
+        for (const s of seed.accountSnapshots)
+          insAcc.run(s.accountId, s.date, s.balanceCents, s.liabilityCents);
+        for (const s of seed.investmentSnapshots)
+          insInv.run(s.investmentId, s.date, s.balanceCents, s.amountCents, s.quantity);
       })();
     }
 
@@ -635,14 +698,19 @@ export async function runSync(
   } catch (err) {
     const finishedAt = new Date().toISOString();
     const msg = err instanceof Error ? err.message : String(err);
-    db.prepare('UPDATE sync_log SET finished_at = ?, status = ?, error = ?, warnings_json = ? WHERE id = ?').run(
+    db.prepare(
+      'UPDATE sync_log SET finished_at = ?, status = ?, error = ?, warnings_json = ? WHERE id = ?',
+    ).run(finishedAt, 'error', msg, JSON.stringify(warnings), logId);
+    return {
+      id: logId,
+      startedAt,
       finishedAt,
-      'error',
-      msg,
-      JSON.stringify(warnings),
-      logId,
-    );
-    return { id: logId, startedAt, finishedAt, trigger, status: 'error', summary: null, warnings, error: msg };
+      trigger,
+      status: 'error',
+      summary: null,
+      warnings,
+      error: msg,
+    };
   } finally {
     activeSync = false;
   }

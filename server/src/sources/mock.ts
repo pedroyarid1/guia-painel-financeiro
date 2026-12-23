@@ -228,7 +228,13 @@ export class MockDataSource implements DataSource {
 
       // Card purchases
       const billMonthStart = addMonths(m, -1);
-      const purchases: Array<{ day: number; desc: string; amt: number; cat: string; inst?: [number, number] }> = [
+      const purchases: Array<{
+        day: number;
+        desc: string;
+        amt: number;
+        cat: string;
+        inst?: [number, number];
+      }> = [
         { day: 3, desc: 'Netflix Assinatura', amt: mi >= months.length - 2 ? 59.9 : 49.9, cat: '09020000' },
         { day: 7, desc: 'Spotify Premium', amt: 21.9, cat: '16010000' }, // bank errs as bank fee; brand rule fixes!
         { day: 9, desc: 'Supermercado Pao de Acucar', amt: 640 + Math.round(rng() * 190), cat: '10010000' },
@@ -248,7 +254,12 @@ export class MockDataSource implements DataSource {
 
       // Outlier spending in current month (Restaurant spike)
       if (isCurrent) {
-        purchases.push({ day: Math.min(6, maxDay), desc: 'Restaurante Jantar Comemorativo', amt: 980.0, cat: '11010000' });
+        purchases.push({
+          day: Math.min(6, maxDay),
+          desc: 'Restaurante Jantar Comemorativo',
+          amt: 980.0,
+          cat: '11010000',
+        });
       }
 
       let billTotal = 0;

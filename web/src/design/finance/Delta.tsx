@@ -1,5 +1,5 @@
-import { formatPct } from '../format.ts';
 import { Icon } from '../components/Icon.tsx';
+import { formatPct } from '../format.ts';
 import { useMoneyText } from '../providers/PrivacyProvider.tsx';
 
 export function Delta({

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 interface MonthCtx {
@@ -46,10 +46,7 @@ export function MonthProvider({ children }: { children: ReactNode }) {
     [setParams],
   );
 
-  const shiftMonth = useCallback(
-    (delta: number) => setMonth(shiftMonthStr(month, delta)),
-    [month, setMonth],
-  );
+  const shiftMonth = useCallback((delta: number) => setMonth(shiftMonthStr(month, delta)), [month, setMonth]);
 
   return <Ctx.Provider value={{ month, setMonth, shiftMonth }}>{children}</Ctx.Provider>;
 }

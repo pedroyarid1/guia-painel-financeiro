@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon.tsx';
 
 export interface ChipProps {
@@ -119,11 +119,7 @@ export function MenuChip({
   );
 }
 
-export function Breadcrumb({
-  items,
-}: {
-  items: Array<{ label: string; onClick?: () => void }>;
-}) {
+export function Breadcrumb({ items }: { items: Array<{ label: string; onClick?: () => void }> }) {
   return (
     <nav className="md-breadcrumb" aria-label="Navegação">
       {items.map((it, idx) => (

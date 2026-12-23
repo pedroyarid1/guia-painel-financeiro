@@ -9,7 +9,9 @@ describe('sync engine safeguards', () => {
   it('migrates manual_overrides when PENDING becomes POSTED with changed description', () => {
     const db = openDatabase(':memory:');
     db.prepare("INSERT INTO items (item_id, institution) VALUES ('i1', 'Nubank')").run();
-    db.prepare("INSERT INTO accounts (account_id, item_id, kind, name, institution) VALUES ('a1', 'i1', 'BANK', 'Conta', 'Nubank')").run();
+    db.prepare(
+      "INSERT INTO accounts (account_id, item_id, kind, name, institution) VALUES ('a1', 'i1', 'BANK', 'Conta', 'Nubank')",
+    ).run();
 
     storeTransactions(
       db,
@@ -53,9 +55,13 @@ describe('sync engine safeguards', () => {
       false,
     );
 
-    const newRow = db.prepare('SELECT local_key FROM transactions WHERE is_removed = 0').get() as { local_key: string };
+    const newRow = db.prepare('SELECT local_key FROM transactions WHERE is_removed = 0').get() as {
+      local_key: string;
+    };
     expect(newRow.local_key).not.toBe(oldRow.local_key);
-    const ov = db.prepare('SELECT category_id, note FROM manual_overrides WHERE local_key = ?').get(newRow.local_key) as {
+    const ov = db
+      .prepare('SELECT category_id, note FROM manual_overrides WHERE local_key = ?')
+      .get(newRow.local_key) as {
       category_id: string;
       note: string;
     };
@@ -70,7 +76,9 @@ describe('sync engine safeguards', () => {
     const thresholds = loadInsightThresholds();
     await runSync(db, mock, { today: '2026-11-18', thresholds, skipMarket: true });
 
-    const beforeCount = (db.prepare('SELECT COUNT(*) AS cnt FROM transactions WHERE is_removed = 0').get() as { cnt: number }).cnt;
+    const beforeCount = (
+      db.prepare('SELECT COUNT(*) AS cnt FROM transactions WHERE is_removed = 0').get() as { cnt: number }
+    ).cnt;
     expect(beforeCount).toBeGreaterThan(50);
 
     const emptyExpired: DataSource = {
@@ -89,9 +97,13 @@ describe('sync engine safeguards', () => {
     };
 
     await runSync(db, emptyExpired, { today: '2026-11-18', thresholds, skipMarket: true });
-    const afterCount = (db.prepare('SELECT COUNT(*) AS cnt FROM transactions WHERE is_removed = 0').get() as { cnt: number }).cnt;
+    const afterCount = (
+      db.prepare('SELECT COUNT(*) AS cnt FROM transactions WHERE is_removed = 0').get() as { cnt: number }
+    ).cnt;
     expect(afterCount).toBe(beforeCount);
-    const item = db.prepare("SELECT alert_kind FROM items WHERE item_id = 'mock-aurora'").get() as { alert_kind: string };
+    const item = db.prepare("SELECT alert_kind FROM items WHERE item_id = 'mock-aurora'").get() as {
+      alert_kind: string;
+    };
     expect(item.alert_kind).toBe('auth_expired');
     db.close();
   });

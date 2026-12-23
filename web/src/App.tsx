@@ -42,13 +42,32 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   if (!checked) return null;
   if (needsAuth) {
     return (
-      <div style={{ minHeight: '100dvh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
-        <Card variant="elevated" style={{ width: 'min(400px, 100%)', display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <Text variant="headlineSmall" emphasized>Parear dispositivo</Text>
+      <div
+        style={{
+          minHeight: '100dvh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 16,
+        }}
+      >
+        <Card
+          variant="elevated"
+          style={{ width: 'min(400px, 100%)', display: 'flex', flexDirection: 'column', gap: 14 }}
+        >
+          <Text variant="headlineSmall" emphasized>
+            Parear dispositivo
+          </Text>
           <Text variant="bodySmall" color="muted">
             Este servidor está exposto na rede local. Informe o APP_ACCESS_TOKEN configurado no .env.
           </Text>
-          <TextField label="Token de acesso" type="password" value={token} onChange={(e) => setToken(e.target.value)} error={error} />
+          <TextField
+            label="Token de acesso"
+            type="password"
+            value={token}
+            onChange={(e) => setToken(e.target.value)}
+            error={error}
+          />
           <Button
             variant="filled"
             onClick={async () => {

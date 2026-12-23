@@ -33,8 +33,16 @@ export function Tabs<T extends string>({
             onClick={() => onChange(it.value)}
           >
             <span>{it.label}</span>
-            {it.badge && it.badge > 0 ? <span className="md-tab-badge tabular">{it.badge > 99 ? '99+' : it.badge}</span> : null}
-            {active && <motion.span layoutId={layoutId} className="md-tab-indicator" transition={SPRINGS.spatialFast} />}
+            {it.badge && it.badge > 0 ? (
+              <span className="md-tab-badge tabular">{it.badge > 99 ? '99+' : it.badge}</span>
+            ) : null}
+            {active && (
+              <motion.span
+                layoutId={layoutId}
+                className="md-tab-indicator"
+                transition={SPRINGS.spatialFast}
+              />
+            )}
           </button>
         );
       })}
@@ -66,7 +74,9 @@ export function Switch({
     >
       <span className="md-switch-text">
         <span className="md-text md-text--bodyMedium is-emphasized">{label}</span>
-        {description && <span className="md-text md-text--bodySmall md-text-color--muted">{description}</span>}
+        {description && (
+          <span className="md-text md-text--bodySmall md-text-color--muted">{description}</span>
+        )}
       </span>
       <span className={`md-switch ${checked ? 'is-on' : ''}`}>
         <span className="md-switch-thumb">

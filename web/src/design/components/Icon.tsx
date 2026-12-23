@@ -10,14 +10,26 @@ export interface IconProps {
 }
 
 export function Icon({ name, size = 20, filled = false, className = '', style, label }: IconProps) {
+  const mergedStyle: CSSProperties = {
+    fontSize: size,
+    width: size,
+    height: size,
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    ...style,
+  };
+  const cls = `material-symbols-rounded ${filled ? 'is-filled' : ''} ${className}`;
+  if (label) {
+    return (
+      <span role="img" aria-label={label} className={cls} style={mergedStyle}>
+        {name}
+      </span>
+    );
+  }
   return (
-    <span
-      className={`material-symbols-rounded ${filled ? 'is-filled' : ''} ${className}`}
-      style={{ fontSize: size, width: size, height: size, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, ...style }}
-      aria-hidden={label ? undefined : true}
-      aria-label={label}
-      role={label ? 'img' : undefined}
-    >
+    <span aria-hidden className={cls} style={mergedStyle}>
       {name}
     </span>
   );

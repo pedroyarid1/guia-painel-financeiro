@@ -55,9 +55,15 @@ export function Button({
 
   const content = (
     <>
-      {loading ? <span className="md-btn-spinner" aria-hidden /> : icon ? <Icon name={icon} size={size === 'xs' || size === 'sm' ? 16 : 18} /> : null}
+      {loading ? (
+        <span className="md-btn-spinner" aria-hidden />
+      ) : icon ? (
+        <Icon name={icon} size={size === 'xs' || size === 'sm' ? 16 : 18} />
+      ) : null}
       {children && <span>{children}</span>}
-      {trailingIcon && !loading && <Icon name={trailingIcon} size={size === 'xs' || size === 'sm' ? 16 : 18} />}
+      {trailingIcon && !loading && (
+        <Icon name={trailingIcon} size={size === 'xs' || size === 'sm' ? 16 : 18} />
+      )}
     </>
   );
 
@@ -103,7 +109,9 @@ export function IconButton({
       {...rest}
     >
       <Icon name={icon} size={size === 'sm' ? 18 : 22} filled={filled} />
-      {badgeCount && badgeCount > 0 ? <span className="md-badge">{badgeCount > 99 ? '99+' : badgeCount}</span> : null}
+      {badgeCount && badgeCount > 0 ? (
+        <span className="md-badge">{badgeCount > 99 ? '99+' : badgeCount}</span>
+      ) : null}
     </button>
   );
 }

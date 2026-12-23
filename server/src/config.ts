@@ -38,8 +38,7 @@ export function loadConfig(): AppConfig {
   const bindHost = (process.env.BIND_HOST || '127.0.0.1').trim();
   const appAccessToken = (process.env.APP_ACCESS_TOKEN || '').trim();
   const syncIntervalHours = Math.max(0, Number(process.env.SYNC_INTERVAL_HOURS || 0) || 0);
-  const paymentProvider: PaymentProviderKind =
-    process.env.PAYMENT_PROVIDER === 'pluggy' ? 'pluggy' : 'mock';
+  const paymentProvider: PaymentProviderKind = process.env.PAYMENT_PROVIDER === 'pluggy' ? 'pluggy' : 'mock';
   const paymentDailyLimitCents = Math.max(
     10000,
     Number(process.env.PAYMENT_DAILY_LIMIT_CENTS || 500000) || 500000,

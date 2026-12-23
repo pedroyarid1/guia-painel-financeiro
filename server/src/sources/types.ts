@@ -123,7 +123,18 @@ export interface DataSource {
   listItemIds(): string[];
   fetchItemBundle(itemId: string, options: { fromDate: string; today: string }): Promise<ItemBundle>;
   seedInitialSnapshots?(): {
-    accountSnapshots: Array<{ accountId: string; date: string; balanceCents: number; liabilityCents: number | null }>;
-    investmentSnapshots: Array<{ investmentId: string; date: string; balanceCents: number; amountCents: number | null; quantity: number | null }>;
+    accountSnapshots: Array<{
+      accountId: string;
+      date: string;
+      balanceCents: number;
+      liabilityCents: number | null;
+    }>;
+    investmentSnapshots: Array<{
+      investmentId: string;
+      date: string;
+      balanceCents: number;
+      amountCents: number | null;
+      quantity: number | null;
+    }>;
   };
 }

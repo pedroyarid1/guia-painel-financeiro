@@ -83,11 +83,21 @@ export function MonthPicker({
       {open && (
         <div className="fin-month-pop" role="dialog" aria-label="Escolher mês">
           <div className="fin-month-pop-head">
-            <button type="button" className="md-icon-btn md-icon-btn--sm" aria-label="Ano anterior" onClick={() => setYear((y) => y - 1)}>
+            <button
+              type="button"
+              className="md-icon-btn md-icon-btn--sm"
+              aria-label="Ano anterior"
+              onClick={() => setYear((y) => y - 1)}
+            >
               <Icon name="chevron_left" size={18} />
             </button>
             <strong className="tabular">{year}</strong>
-            <button type="button" className="md-icon-btn md-icon-btn--sm" aria-label="Próximo ano" onClick={() => setYear((y) => y + 1)}>
+            <button
+              type="button"
+              className="md-icon-btn md-icon-btn--sm"
+              aria-label="Próximo ano"
+              onClick={() => setYear((y) => y + 1)}
+            >
               <Icon name="chevron_right" size={18} />
             </button>
           </div>

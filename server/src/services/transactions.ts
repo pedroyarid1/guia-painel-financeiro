@@ -1,6 +1,7 @@
 import type {
   CategoryRuleDto,
   ConfirmReviewResponse,
+  InsightThresholds,
   RecategorizeResponse,
   ReviewSnapshot,
   RulePreviewResponse,
@@ -14,7 +15,6 @@ import { isValidDate, isValidMonth } from '../domain/dates.ts';
 import { normalizeText } from '../domain/money.ts';
 import { deriveTransactions } from '../sync/derive.ts';
 import { computeAndSaveInsights } from '../sync/sync.ts';
-import type { InsightThresholds } from '../../../shared/types.ts';
 import {
   categoriesById,
   getTransactionDtoByKey,
@@ -41,13 +41,22 @@ export interface ListTxParams {
 }
 
 function parseMoneyQueryCents(q: string): number | null {
-  const cleaned = q.trim().replace(/^r\$\s*/i, '').replace(/\./g, '').replace(',', '.');
+  const cleaned = q
+    .trim()
+    .replace(/^r\$\s*/i, '')
+    .replace(/\./g, '')
+    .replace(',', '.');
   if (!/^\d+(?:\.\d{1,2})?$/.test(cleaned)) return null;
   const val = Number(cleaned);
   return Number.isFinite(val) ? Math.round(val * 100) : null;
 }
 
-function buildFilters(p: ListTxParams): { sql: string; params: unknown[]; periodSql: string; periodParams: unknown[] } {
+function buildFilters(p: ListTxParams): {
+  sql: string;
+  params: unknown[];
+  periodSql: string;
+  periodParams: unknown[];
+} {
   const clauses: string[] = [];
   const params: unknown[] = [];
   const periodClauses: string[] = [];
@@ -113,7 +122,9 @@ function buildFilters(p: ListTxParams): { sql: string; params: unknown[]; period
     const normQ = normalizeText(rawQ);
     const cents = parseMoneyQueryCents(rawQ);
     if (cents !== null && normQ.length > 0 && /^\d[\d\s]*$/.test(normQ)) {
-      clauses.push('(ABS(t.spend_cents) = ? OR (ABS(t.spend_cents) BETWEEN ? AND ?) OR COALESCE(t.search_text, \'\') LIKE ?)');
+      clauses.push(
+        "(ABS(t.spend_cents) = ? OR (ABS(t.spend_cents) BETWEEN ? AND ?) OR COALESCE(t.search_text, '') LIKE ?)",
+      );
       params.push(cents, cents - 99, cents + 99, `%${normQ}%`);
     } else if (cents !== null) {
       clauses.push('ABS(t.spend_cents) = ?');
@@ -239,7 +250,17 @@ export function exportTransactionsCsv(db: SqliteDb, params: ListTxParams): strin
     const s = String(v ?? '');
     return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  const header = ['Data', 'MesFatura', 'Conta', 'Instituicao', 'Descricao', 'Categoria', 'Tipo', 'ValorBRL', 'Nota'].join(';');
+  const header = [
+    'Data',
+    'MesFatura',
+    'Conta',
+    'Instituicao',
+    'Descricao',
+    'Categoria',
+    'Tipo',
+    'ValorBRL',
+    'Nota',
+  ].join(';');
   const lines = res.items.map((tx) =>
     [
       tx.date,
@@ -324,7 +345,9 @@ export function createRule(
        ON CONFLICT(pattern, match_type) DO UPDATE SET category_id = excluded.category_id`,
     ).run(body.id, v.normalized, body.categoryId, now);
     ruleId = (
-      db.prepare("SELECT id FROM category_rules WHERE pattern = ? AND match_type = 'contains'").get(v.normalized) as {
+      db
+        .prepare("SELECT id FROM category_rules WHERE pattern = ? AND match_type = 'contains'")
+        .get(v.normalized) as {
         id: number;
       }
     ).id;
@@ -335,7 +358,9 @@ export function createRule(
        ON CONFLICT(pattern, match_type) DO UPDATE SET category_id = excluded.category_id`,
     ).run(v.normalized, body.categoryId, now);
     ruleId = (
-      db.prepare("SELECT id FROM category_rules WHERE pattern = ? AND match_type = 'contains'").get(v.normalized) as {
+      db
+        .prepare("SELECT id FROM category_rules WHERE pattern = ? AND match_type = 'contains'")
+        .get(v.normalized) as {
         id: number;
       }
     ).id;
@@ -364,7 +389,9 @@ export function recategorizeTransaction(
   }
   const txRow = db
     .prepare('SELECT local_key, description, counterpart_name, is_new FROM transactions WHERE local_key = ?')
-    .get(localKey) as { local_key: string; description: string; counterpart_name: string | null; is_new: number } | undefined;
+    .get(localKey) as
+    | { local_key: string; description: string; counterpart_name: string | null; is_new: number }
+    | undefined;
   if (!txRow) throw new HttpError(404, 'NOT_FOUND', 'Transação não encontrada.');
 
   const now = new Date().toISOString();
@@ -520,7 +547,9 @@ export function confirmReviewed(
   const previous: ReviewSnapshot[] = [];
   db.transaction(() => {
     for (const key of targetKeys) {
-      const tx = db.prepare('SELECT is_new FROM transactions WHERE local_key = ?').get(key) as { is_new: number };
+      const tx = db.prepare('SELECT is_new FROM transactions WHERE local_key = ?').get(key) as {
+        is_new: number;
+      };
       const ov = db
         .prepare('SELECT reviewed_at, prev_is_new FROM manual_overrides WHERE local_key = ?')
         .get(key) as { reviewed_at: string | null; prev_is_new: number | null } | undefined;

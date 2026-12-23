@@ -20,7 +20,11 @@ function fromBcbDate(br: string): string {
   return `${y}-${m}-${d}`;
 }
 
-async function fetchBcbChunk(code: number, from: string, to: string): Promise<Array<{ date: string; value: number }>> {
+async function fetchBcbChunk(
+  code: number,
+  from: string,
+  to: string,
+): Promise<Array<{ date: string; value: number }>> {
   const url = `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${code}/dados?formato=json&dataInicial=${toBcbDate(from)}&dataFinal=${toBcbDate(to)}`;
   const res = await fetch(url, {
     headers: { Accept: 'application/json', 'User-Agent': 'painel-financeiro/0.1' },
@@ -54,9 +58,9 @@ export async function refreshBenchmarks(
   }
 
   for (const [series, code] of Object.entries(SGS_SERIES)) {
-    const latest = db
-      .prepare('SELECT MAX(date) AS maxDate FROM benchmarks WHERE series = ?')
-      .get(series) as { maxDate: string | null };
+    const latest = db.prepare('SELECT MAX(date) AS maxDate FROM benchmarks WHERE series = ?').get(series) as {
+      maxDate: string | null;
+    };
     let cursor = latest?.maxDate ? addDays(latest.maxDate, 1) : addDays(today, -730);
     if (cursor > today) continue;
 

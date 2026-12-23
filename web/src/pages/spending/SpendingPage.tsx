@@ -9,9 +9,25 @@ import type {
   TransactionListResponse,
 } from '../../../../shared/types.ts';
 import { useApi } from '../../api/useApi.ts';
-import { ChartReadout, DonutChart, StackedBars, type StackedBarPoint } from '../../design/charts/index.ts';
-import { Breadcrumb, Button, Card, DetailSheet, List, ListItem, SegmentedButtons, Text } from '../../design/components/index.ts';
-import { CategoryIcon, Delta, InfoHint, Money, SectionHeader, TransactionRow } from '../../design/finance/index.ts';
+import { ChartReadout, DonutChart, type StackedBarPoint, StackedBars } from '../../design/charts/index.ts';
+import {
+  Breadcrumb,
+  Button,
+  Card,
+  DetailSheet,
+  List,
+  ListItem,
+  SegmentedButtons,
+  Text,
+} from '../../design/components/index.ts';
+import {
+  CategoryIcon,
+  Delta,
+  InfoHint,
+  Money,
+  SectionHeader,
+  TransactionRow,
+} from '../../design/finance/index.ts';
 import { formatDate, formatMonth } from '../../design/format.ts';
 import { AsyncContent, Grid, GridItem, Page } from '../../design/page/Page.tsx';
 import { links } from '../../links.ts';
@@ -35,7 +51,10 @@ export default function SpendingPage() {
   const [selectedTx, setSelectedTx] = useState<TransactionDto | null>(null);
 
   const sp = useApi<SpendingResponse>(`/api/spending?month=${month}&basis=${basis}`, version);
-  const mo = useApi<MonthlySpendingResponse>(`/api/spending/monthly?end=${month}&months=12&basis=${basis}`, version);
+  const mo = useApi<MonthlySpendingResponse>(
+    `/api/spending/monthly?end=${month}&months=12&basis=${basis}`,
+    version,
+  );
   const cf = useApi<CashflowResponse>(`/api/spending/cashflow?month=${month}&basis=${basis}`, version);
   const rec = useApi<RecurringResponse>('/api/spending/recurring', version);
 
@@ -84,19 +103,20 @@ export default function SpendingPage() {
             ? d.categories.find((c) => c.categoryId === `${selectedCatParam.slice(0, 2)}000000`)
             : null;
           const showingSub = Boolean(activeParent && selectedCatParam === activeParent.categoryId);
-          const slices = showingSub && activeParent
-            ? activeParent.subcategories.map((s) => ({
-                id: s.isOwn ? `${s.categoryId}:own` : s.categoryId,
-                name: s.name,
-                color: s.color,
-                valueCents: Math.max(0, s.amountCents),
-              }))
-            : d.categories.map((c) => ({
-                id: c.categoryId,
-                name: c.name,
-                color: c.color,
-                valueCents: c.amountCents,
-              }));
+          const slices =
+            showingSub && activeParent
+              ? activeParent.subcategories.map((s) => ({
+                  id: s.isOwn ? `${s.categoryId}:own` : s.categoryId,
+                  name: s.name,
+                  color: s.color,
+                  valueCents: Math.max(0, s.amountCents),
+                }))
+              : d.categories.map((c) => ({
+                  id: c.categoryId,
+                  name: c.name,
+                  color: c.color,
+                  valueCents: c.amountCents,
+                }));
 
           return (
             <Grid>
@@ -107,12 +127,18 @@ export default function SpendingPage() {
                     subtitle={
                       <Breadcrumb
                         items={[
-                          { label: 'Todas as categorias', onClick: selectedCatParam ? () => setDrillCat(null) : undefined },
+                          {
+                            label: 'Todas as categorias',
+                            onClick: selectedCatParam ? () => setDrillCat(null) : undefined,
+                          },
                           ...(activeParent
                             ? [
                                 {
                                   label: activeParent.name,
-                                  onClick: selectedCatParam !== activeParent.categoryId ? () => setDrillCat(activeParent.categoryId) : undefined,
+                                  onClick:
+                                    selectedCatParam !== activeParent.categoryId
+                                      ? () => setDrillCat(activeParent.categoryId)
+                                      : undefined,
                                 },
                               ]
                             : []),
@@ -121,7 +147,8 @@ export default function SpendingPage() {
                                 {
                                   label:
                                     activeParent.subcategories.find(
-                                      (s) => (s.isOwn ? `${s.categoryId}:own` : s.categoryId) === selectedCatParam,
+                                      (s) =>
+                                        (s.isOwn ? `${s.categoryId}:own` : s.categoryId) === selectedCatParam,
                                     )?.name ?? 'Recorte',
                                 },
                               ]
@@ -154,7 +181,11 @@ export default function SpendingPage() {
                               leading={<CategoryIcon color={c.color} icon={c.icon} size={34} />}
                               title={c.name}
                               subtitle={`${c.count} lançamento(s) · ${Math.round(c.share * 100)}%`}
-                              trailing={<strong><Money cents={c.amountCents} /></strong>}
+                              trailing={
+                                <strong>
+                                  <Money cents={c.amountCents} />
+                                </strong>
+                              }
                               onClick={() => setDrillCat(c.categoryId)}
                             />
                           ))}
@@ -174,7 +205,11 @@ export default function SpendingPage() {
                                 leading={<CategoryIcon color={s.color} icon={s.icon} size={34} />}
                                 title={s.name}
                                 subtitle={`${s.count} lançamento(s)`}
-                                trailing={<strong><Money cents={s.amountCents} /></strong>}
+                                trailing={
+                                  <strong>
+                                    <Money cents={s.amountCents} />
+                                  </strong>
+                                }
                                 onClick={() => setDrillCat(key)}
                               />
                             );
@@ -244,24 +279,46 @@ export default function SpendingPage() {
                 <GridItem md={6}>
                   <Card variant="elevated" style={{ height: '100%' }}>
                     <SectionHeader title="Entradas e saídas" subtitle="Fluxo de caixa do mês" />
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))',
+                        gap: 10,
+                      }}
+                    >
                       <div>
-                        <Text variant="labelSmall" color="muted">Entrou</Text>
-                        <Text variant="titleLarge" emphasized><Money cents={cf.data.incomeCents} tone="positive" /></Text>
-                      </div>
-                      <div>
-                        <Text variant="labelSmall" color="muted">Saiu</Text>
-                        <Text variant="titleLarge" emphasized><Money cents={cf.data.expenseCents} /></Text>
-                      </div>
-                      <div>
-                        <Text variant="labelSmall" color="muted">Saldo</Text>
+                        <Text variant="labelSmall" color="muted">
+                          Entrou
+                        </Text>
                         <Text variant="titleLarge" emphasized>
-                          <Money cents={cf.data.netCents} signed tone={cf.data.netCents >= 0 ? 'positive' : 'negative'} />
+                          <Money cents={cf.data.incomeCents} tone="positive" />
+                        </Text>
+                      </div>
+                      <div>
+                        <Text variant="labelSmall" color="muted">
+                          Saiu
+                        </Text>
+                        <Text variant="titleLarge" emphasized>
+                          <Money cents={cf.data.expenseCents} />
+                        </Text>
+                      </div>
+                      <div>
+                        <Text variant="labelSmall" color="muted">
+                          Saldo
+                        </Text>
+                        <Text variant="titleLarge" emphasized>
+                          <Money
+                            cents={cf.data.netCents}
+                            signed
+                            tone={cf.data.netCents >= 0 ? 'positive' : 'negative'}
+                          />
                         </Text>
                       </div>
                     </div>
                     <Text variant="bodySmall" color="muted" style={{ marginTop: 12 }}>
-                      Fora dos totais: <Money cents={cf.data.movementsInCents} /> entraram e <Money cents={cf.data.movementsOutCents} /> saíram em movimentações (transferências próprias, aplicações e pagamentos de fatura).
+                      Fora dos totais: <Money cents={cf.data.movementsInCents} /> entraram e{' '}
+                      <Money cents={cf.data.movementsOutCents} /> saíram em movimentações (transferências
+                      próprias, aplicações e pagamentos de fatura).
                     </Text>
                   </Card>
                 </GridItem>
@@ -271,7 +328,13 @@ export default function SpendingPage() {
                 <Card id="recorrencias" variant="elevated" style={{ height: '100%' }}>
                   <SectionHeader
                     title="Recorrências e assinaturas"
-                    subtitle={rec.data ? <>Total mensal estimado: <Money cents={rec.data.monthlyTotalCents} /></> : undefined}
+                    subtitle={
+                      rec.data ? (
+                        <>
+                          Total mensal estimado: <Money cents={rec.data.monthlyTotalCents} />
+                        </>
+                      ) : undefined
+                    }
                   />
                   <List segmented>
                     {(rec.data?.items ?? []).map((r) => (
@@ -282,18 +345,28 @@ export default function SpendingPage() {
                           <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                             <span>{r.description}</span>
                             {r.status === 'new' && <span className="fin-tag fin-tag--note">Nova</span>}
-                            {r.status === 'increased' && r.changePct && <Delta value={r.changePct} kind="pct" goodWhen="down" />}
+                            {r.status === 'increased' && r.changePct && (
+                              <Delta value={r.changePct} kind="pct" goodWhen="down" />
+                            )}
                           </span>
                         }
                         subtitle={`Próx.: ${formatDate(r.nextExpectedDate)}${r.overdue ? ' (atrasada)' : ''}`}
                         trailing={
                           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <strong><Money cents={r.lastCents} /></strong>
+                            <strong>
+                              <Money cents={r.lastCents} />
+                            </strong>
                             <Button
                               variant="text"
                               size="xs"
                               onClick={() =>
-                                navigate(links.payments({ amountCents: r.lastCents, description: r.description, recipientName: r.description }))
+                                navigate(
+                                  links.payments({
+                                    amountCents: r.lastCents,
+                                    description: r.description,
+                                    recipientName: r.description,
+                                  }),
+                                )
                               }
                             >
                               Pagar
@@ -310,7 +383,11 @@ export default function SpendingPage() {
         }}
       </AsyncContent>
 
-      <DetailSheet open={Boolean(selectedTx)} onClose={() => setSelectedTx(null)} title={selectedTx?.description ?? 'Transação'}>
+      <DetailSheet
+        open={Boolean(selectedTx)}
+        onClose={() => setSelectedTx(null)}
+        title={selectedTx?.description ?? 'Transação'}
+      >
         {selectedTx && <TransactionDetail tx={selectedTx} onDone={() => setSelectedTx(null)} />}
       </DetailSheet>
     </Page>

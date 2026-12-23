@@ -1,5 +1,5 @@
 import type { InsightDto, InsightsResponse, InsightType } from '../../../shared/types.ts';
-import { getSetting, setSetting, type SqliteDb } from '../db/index.ts';
+import { getSetting, type SqliteDb, setSetting } from '../db/index.ts';
 import { splitInsightText } from '../domain/insights.ts';
 import { HttpError } from './common.ts';
 

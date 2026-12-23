@@ -2,9 +2,33 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { MonthlySpendingResponse, OverviewResponse } from '../../../../shared/types.ts';
 import { useApi } from '../../api/useApi.ts';
-import { ChartReadout, HorizontalBars, Sparkline, StackedBars, type StackedBarPoint } from '../../design/charts/index.ts';
-import { Button, Card, LinearProgress, List, ListItem, PullToRefresh, SegmentedButtons, Text } from '../../design/components/index.ts';
-import { CategoryIcon, Delta, InfoHint, Money, RichText, SectionHeader, StatCard, SyncStatus } from '../../design/finance/index.ts';
+import {
+  ChartReadout,
+  HorizontalBars,
+  Sparkline,
+  type StackedBarPoint,
+  StackedBars,
+} from '../../design/charts/index.ts';
+import {
+  Button,
+  Card,
+  LinearProgress,
+  List,
+  ListItem,
+  PullToRefresh,
+  SegmentedButtons,
+  Text,
+} from '../../design/components/index.ts';
+import {
+  CategoryIcon,
+  Delta,
+  InfoHint,
+  Money,
+  RichText,
+  SectionHeader,
+  StatCard,
+  SyncStatus,
+} from '../../design/finance/index.ts';
 import { formatDate, formatMonth, formatRelativeSync } from '../../design/format.ts';
 import { AsyncContent, Grid, GridItem, Page } from '../../design/page/Page.tsx';
 import { links } from '../../links.ts';
@@ -23,7 +47,10 @@ export default function OverviewPage() {
   const [scrub, setScrub] = useState<StackedBarPoint | null>(null);
 
   const ov = useApi<OverviewResponse>(`/api/overview?month=${month}&basis=${basis}`, version);
-  const m6 = useApi<MonthlySpendingResponse>(`/api/spending/monthly?end=${month}&months=7&basis=${basis}`, version);
+  const m6 = useApi<MonthlySpendingResponse>(
+    `/api/spending/monthly?end=${month}&months=7&basis=${basis}`,
+    version,
+  );
 
   const isCurrent = meta ? month === meta.currentMonth : true;
 
@@ -64,12 +91,25 @@ export default function OverviewPage() {
                     variant="primary"
                     label={isCurrent ? 'Patrimônio líquido' : 'Patrimônio hoje'}
                     hero={<Money cents={d.netWorth.totalCents} />}
-                    delta={<Delta value={d.netWorth.changeInMonthCents} kind="money" goodWhen="up" label="no mês" />}
+                    delta={
+                      <Delta
+                        value={d.netWorth.changeInMonthCents}
+                        kind="money"
+                        goodWhen="up"
+                        label="no mês"
+                      />
+                    }
                     subtitle={
                       <span style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                        <span>Contas: <Money cents={d.netWorth.accountsCents} /></span>
-                        <span>Invest.: <Money cents={d.netWorth.investmentsCents} /></span>
-                        <span>Cartões: <Money cents={-d.netWorth.cardDebtCents} /></span>
+                        <span>
+                          Contas: <Money cents={d.netWorth.accountsCents} />
+                        </span>
+                        <span>
+                          Invest.: <Money cents={d.netWorth.investmentsCents} />
+                        </span>
+                        <span>
+                          Cartões: <Money cents={-d.netWorth.cardDebtCents} />
+                        </span>
                       </span>
                     }
                     footer={
@@ -83,8 +123,18 @@ export default function OverviewPage() {
                 </GridItem>
 
                 <GridItem md={6}>
-                  <Card variant="elevated" style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <Card
+                    variant="elevated"
+                    style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: 8,
+                      }}
+                    >
                       <Text variant="labelLarge" color="muted">
                         Gasto do mês
                       </Text>
@@ -111,14 +161,23 @@ export default function OverviewPage() {
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
                           <span className="md-text-color--muted">Previsão de fechamento</span>
-                          <strong><Money cents={d.spending.forecastCents} /></strong>
+                          <strong>
+                            <Money cents={d.spending.forecastCents} />
+                          </strong>
                         </div>
-                        <LinearProgress value={d.spending.monthCents} max={Math.max(1, d.spending.forecastCents)} wavy />
+                        <LinearProgress
+                          value={d.spending.monthCents}
+                          max={Math.max(1, d.spending.forecastCents)}
+                          wavy
+                        />
                       </div>
                     )}
                     <HorizontalBars
                       items={[
-                        { name: d.spending.isCurrentMonth ? 'Até agora' : 'Este mês', amountCents: d.spending.monthCents },
+                        {
+                          name: d.spending.isCurrentMonth ? 'Até agora' : 'Este mês',
+                          amountCents: d.spending.monthCents,
+                        },
                         ...(d.spending.isCurrentMonth
                           ? [{ name: 'Previsão', amountCents: d.spending.forecastCents }]
                           : []),
@@ -139,7 +198,11 @@ export default function OverviewPage() {
                           cents={scrub ? scrub.totalCents : d.spending.average6mCents}
                         />
                       }
-                      action={<Button variant="text" size="sm" to={links.spending({ month, basis })}>Ver gastos</Button>}
+                      action={
+                        <Button variant="text" size="sm" to={links.spending({ month, basis })}>
+                          Ver gastos
+                        </Button>
+                      }
                     />
                     <StackedBars
                       points={barPoints}
@@ -159,7 +222,11 @@ export default function OverviewPage() {
                   <Card variant="elevated" style={{ height: '100%' }}>
                     <SectionHeader
                       title="Onde o dinheiro foi"
-                      action={<Button variant="text" size="sm" to={links.spending({ month, basis })}>Abrir</Button>}
+                      action={
+                        <Button variant="text" size="sm" to={links.spending({ month, basis })}>
+                          Abrir
+                        </Button>
+                      }
                     />
                     <List segmented>
                       {d.topCategories.map((c) => (
@@ -168,7 +235,11 @@ export default function OverviewPage() {
                           leading={<CategoryIcon color={c.color} icon={c.icon} size={34} />}
                           title={c.name}
                           subtitle={`${Math.round(c.share * 100)}% do mês`}
-                          trailing={<strong><Money cents={c.amountCents} /></strong>}
+                          trailing={
+                            <strong>
+                              <Money cents={c.amountCents} />
+                            </strong>
+                          }
                           onClick={() => navigate(links.spending({ categoryId: c.categoryId, month, basis }))}
                         />
                       ))}
@@ -180,7 +251,11 @@ export default function OverviewPage() {
                   <Card variant="elevated" style={{ height: '100%' }}>
                     <SectionHeader
                       title="Próximas faturas"
-                      action={<Button variant="text" size="sm" to={links.cards()}>Cartões</Button>}
+                      action={
+                        <Button variant="text" size="sm" to={links.cards()}>
+                          Cartões
+                        </Button>
+                      }
                     />
                     <List segmented>
                       {d.nextBills.map((b) => (
@@ -194,7 +269,11 @@ export default function OverviewPage() {
                               {b.datesEstimated ? ' (est.)' : ''}
                             </span>
                           }
-                          trailing={<strong><Money cents={b.amountCents} /></strong>}
+                          trailing={
+                            <strong>
+                              <Money cents={b.amountCents} />
+                            </strong>
+                          }
                           onClick={() => navigate(links.cards({ accountId: b.accountId }))}
                         />
                       ))}
@@ -206,10 +285,16 @@ export default function OverviewPage() {
                   <Card variant="elevated" style={{ height: '100%' }}>
                     <SectionHeader
                       title="Para você olhar"
-                      action={<Button variant="text" size="sm" to={links.insights()}>Ver todas</Button>}
+                      action={
+                        <Button variant="text" size="sm" to={links.insights()}>
+                          Ver todas
+                        </Button>
+                      }
                     />
                     {d.insights.length === 0 ? (
-                      <Text variant="bodySmall" color="muted">Nenhum alerta ativo no momento.</Text>
+                      <Text variant="bodySmall" color="muted">
+                        Nenhum alerta ativo no momento.
+                      </Text>
                     ) : (
                       <List segmented>
                         {d.insights.map((ins) => (
@@ -229,7 +314,11 @@ export default function OverviewPage() {
                   <Card variant="elevated" style={{ height: '100%' }}>
                     <SectionHeader
                       title="Contas"
-                      action={<Button variant="text" size="sm" to={links.connections()}>Ajustes</Button>}
+                      action={
+                        <Button variant="text" size="sm" to={links.connections()}>
+                          Ajustes
+                        </Button>
+                      }
                     />
                     <List segmented>
                       {d.sync.map((s) => (

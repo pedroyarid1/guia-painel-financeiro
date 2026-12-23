@@ -3,4 +3,4 @@ export { HorizontalBars, TimelineChart, TreemapChart } from './BarsAndMap.tsx';
 export { ChartReadout } from './ChartReadout.tsx';
 export { DonutChart } from './DonutChart.tsx';
 export { Sparkline } from './Sparkline.tsx';
-export { StackedBars, type StackedBarPoint } from './StackedBars.tsx';
+export { type StackedBarPoint, StackedBars } from './StackedBars.tsx';

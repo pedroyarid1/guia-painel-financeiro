@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
-import type { AccountsResponse, PaymentIntentDto, PaymentKind, PaymentsResponse } from '../../../../shared/types.ts';
+import type {
+  AccountsResponse,
+  PaymentIntentDto,
+  PaymentKind,
+  PaymentsResponse,
+} from '../../../../shared/types.ts';
 import { api } from '../../api/client.ts';
 import { useApi } from '../../api/useApi.ts';
 import {
@@ -43,7 +48,9 @@ export default function PaymentsPage() {
   const payRes = useApi<PaymentsResponse>('/api/payments', version);
   const accRes = useApi<AccountsResponse>('/api/accounts', version);
 
-  const initialAmt = params.get('amountCents') ? (Number(params.get('amountCents')) / 100).toFixed(2).replace('.', ',') : '';
+  const initialAmt = params.get('amountCents')
+    ? (Number(params.get('amountCents')) / 100).toFixed(2).replace('.', ',')
+    : '';
   const initialKind = (params.get('kind') as PaymentKind) || 'pix_key';
 
   const [kind, setKind] = useState<PaymentKind>(initialKind);
@@ -64,21 +71,21 @@ export default function PaymentsPage() {
 
   const bankAccounts = (accRes.data?.accounts ?? []).filter((a) => a.kind === 'BANK');
 
-function safeUuid(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
+  function safeUuid(): string {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+    const bytes = new Uint8Array(16);
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      crypto.getRandomValues(bytes);
+    } else {
+      for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
   }
-  const bytes = new Uint8Array(16);
-  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
-    crypto.getRandomValues(bytes);
-  } else {
-    for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
-  }
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-}
 
   const createDraft = async () => {
     const parsedCents = Math.round(Number(amountInput.replace(/\./g, '').replace(',', '.')) * 100);
@@ -186,7 +193,15 @@ function safeUuid(): string {
           <Grid>
             <GridItem md={12}>
               <Card variant={d.provider === 'mock' ? 'tonal' : 'primary'}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: 12,
+                    alignItems: 'center',
+                  }}
+                >
                   <div>
                     <Text variant="titleSmall" emphasized>
                       {d.provider === 'mock'
@@ -194,13 +209,23 @@ function safeUuid(): string {
                         : 'Pluggy Payments / Open Finance ITP ativo'}
                     </Text>
                     <Text variant="bodySmall" color="muted">
-                      Nenhuma senha bancária é armazenada aqui. A autorização ocorre sempre no aplicativo do banco (ou simulador local).
+                      Nenhuma senha bancária é armazenada aqui. A autorização ocorre sempre no aplicativo do
+                      banco (ou simulador local).
                     </Text>
                   </div>
                   <div style={{ minWidth: 220 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        fontSize: 12,
+                        marginBottom: 4,
+                      }}
+                    >
                       <span>Limite diário</span>
-                      <span><Money cents={d.dailyUsedCents} /> / <Money cents={d.dailyLimitCents} /></span>
+                      <span>
+                        <Money cents={d.dailyUsedCents} /> / <Money cents={d.dailyLimitCents} />
+                      </span>
                     </div>
                     <LinearProgress value={d.dailyUsedCents} max={Math.max(1, d.dailyLimitCents)} />
                   </div>
@@ -264,7 +289,13 @@ function safeUuid(): string {
                   </>
                 )}
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+                    gap: 10,
+                  }}
+                >
                   <TextField
                     label="Valor (R$)"
                     prefix="R$"
@@ -288,7 +319,12 @@ function safeUuid(): string {
                   placeholder="Ex.: Aluguel novembro"
                 />
 
-                <Button variant="filled" icon="verified_user" loading={submitting} onClick={() => void createDraft()}>
+                <Button
+                  variant="filled"
+                  icon="verified_user"
+                  loading={submitting}
+                  onClick={() => void createDraft()}
+                >
                   Revisar e autorizar no banco
                 </Button>
               </Card>
@@ -298,7 +334,9 @@ function safeUuid(): string {
               <Card variant="elevated" style={{ height: '100%' }}>
                 <SectionHeader title="Histórico recente" subtitle="Com trilha de auditoria" />
                 {d.items.length === 0 ? (
-                  <Text variant="bodySmall" color="muted">Nenhum pagamento iniciado ainda.</Text>
+                  <Text variant="bodySmall" color="muted">
+                    Nenhum pagamento iniciado ainda.
+                  </Text>
                 ) : (
                   <List segmented>
                     {d.items.map((p) => {
@@ -313,7 +351,11 @@ function safeUuid(): string {
                             </span>
                           }
                           subtitle={`${formatDate(p.createdAt, true)} · ${p.description}`}
-                          trailing={<strong><Money cents={p.amountCents} /></strong>}
+                          trailing={
+                            <strong>
+                              <Money cents={p.amountCents} />
+                            </strong>
+                          }
                           onClick={() => setSelectedPay(p)}
                         />
                       );
@@ -334,8 +376,15 @@ function safeUuid(): string {
         actions={
           confirmDraft && (
             <>
-              <Button variant="text" onClick={() => setConfirmDraft(null)}>Voltar</Button>
-              <Button variant="filled" icon="lock" loading={submitting} onClick={() => void startAuth(confirmDraft)}>
+              <Button variant="text" onClick={() => setConfirmDraft(null)}>
+                Voltar
+              </Button>
+              <Button
+                variant="filled"
+                icon="lock"
+                loading={submitting}
+                onClick={() => void startAuth(confirmDraft)}
+              >
                 Autorizar no banco
               </Button>
             </>
@@ -344,13 +393,32 @@ function safeUuid(): string {
       >
         {confirmDraft && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <Text variant="headlineMedium" emphasized><Money cents={confirmDraft.amountCents} /></Text>
-            <Text variant="bodyMedium"><strong>Favorecido:</strong> {confirmDraft.recipientName}</Text>
-            <Text variant="bodySmall" color="muted"><strong>Descrição:</strong> {confirmDraft.description}</Text>
+            <Text variant="headlineMedium" emphasized>
+              <Money cents={confirmDraft.amountCents} />
+            </Text>
+            <Text variant="bodyMedium">
+              <strong>Favorecido:</strong> {confirmDraft.recipientName}
+            </Text>
+            <Text variant="bodySmall" color="muted">
+              <strong>Descrição:</strong> {confirmDraft.description}
+            </Text>
             {confirmDraft.brcodePayload && (
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, paddingTop: 8 }}>
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 8,
+                  paddingTop: 8,
+                }}
+              >
                 <QrCode value={confirmDraft.brcodePayload} size={170} label="QR Code Pix" />
-                <Button variant="outlined" size="sm" icon="share" onClick={() => void shareCode(confirmDraft.brcodePayload!)}>
+                <Button
+                  variant="outlined"
+                  size="sm"
+                  icon="share"
+                  onClick={() => void shareCode(confirmDraft.brcodePayload!)}
+                >
                   Copiar / Compartilhar Pix
                 </Button>
               </div>
@@ -364,17 +432,28 @@ function safeUuid(): string {
         open={Boolean(selectedPay)}
         onClose={() => setSelectedPay(null)}
         title={selectedPay?.recipientName ?? 'Pagamento'}
-        subtitle={selectedPay ? `Status: ${STATUS_LABEL[selectedPay.status]?.text ?? selectedPay.status}` : undefined}
+        subtitle={
+          selectedPay ? `Status: ${STATUS_LABEL[selectedPay.status]?.text ?? selectedPay.status}` : undefined
+        }
       >
         {selectedPay && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <Text variant="displayMedium" emphasized><Money cents={selectedPay.amountCents} /></Text>
-            <Text variant="bodySmall" color="muted">{selectedPay.description}</Text>
+            <Text variant="displayMedium" emphasized>
+              <Money cents={selectedPay.amountCents} />
+            </Text>
+            <Text variant="bodySmall" color="muted">
+              {selectedPay.description}
+            </Text>
 
             {selectedPay.brcodePayload && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
                 <QrCode value={selectedPay.brcodePayload} size={180} label="QR Code Pix" />
-                <Button variant="tonal" size="sm" icon="share" onClick={() => void shareCode(selectedPay.brcodePayload!)}>
+                <Button
+                  variant="tonal"
+                  size="sm"
+                  icon="share"
+                  onClick={() => void shareCode(selectedPay.brcodePayload!)}
+                >
                   Compartilhar / Copiar Pix
                 </Button>
               </div>
@@ -388,32 +467,57 @@ function safeUuid(): string {
 
             {selectedPay.status === 'awaiting_bank_auth' && selectedPay.provider === 'mock' && (
               <Card variant="tonal" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <Text variant="titleSmall" emphasized>Simulador de autorização do banco</Text>
+                <Text variant="titleSmall" emphasized>
+                  Simulador de autorização do banco
+                </Text>
                 <Text variant="bodySmall" color="muted">
-                  Em produção, esta etapa abre o app do seu banco para biometria. Aqui você simula aprovar ou recusar.
+                  Em produção, esta etapa abre o app do seu banco para biometria. Aqui você simula aprovar ou
+                  recusar.
                 </Text>
                 <div style={{ display: 'flex', gap: 8 }}>
-                  <Button variant="filled" icon="check" loading={submitting} onClick={() => void mockDecide(selectedPay, 'approve')}>
+                  <Button
+                    variant="filled"
+                    icon="check"
+                    loading={submitting}
+                    onClick={() => void mockDecide(selectedPay, 'approve')}
+                  >
                     Aprovar pagamento
                   </Button>
-                  <Button variant="danger" icon="close" loading={submitting} onClick={() => void mockDecide(selectedPay, 'reject')}>
+                  <Button
+                    variant="danger"
+                    icon="close"
+                    loading={submitting}
+                    onClick={() => void mockDecide(selectedPay, 'reject')}
+                  >
                     Recusar
                   </Button>
                 </div>
               </Card>
             )}
 
-            {selectedPay.status === 'awaiting_bank_auth' && selectedPay.provider === 'pluggy' && selectedPay.authUrl && (
-              <Button variant="filled" icon="open_in_new" onClick={() => openExternalBankUrl(selectedPay.authUrl!)}>
-                Abrir aplicativo do banco
-              </Button>
-            )}
+            {selectedPay.status === 'awaiting_bank_auth' &&
+              selectedPay.provider === 'pluggy' &&
+              selectedPay.authUrl && (
+                <Button
+                  variant="filled"
+                  icon="open_in_new"
+                  onClick={() => openExternalBankUrl(selectedPay.authUrl!)}
+                >
+                  Abrir aplicativo do banco
+                </Button>
+              )}
 
             <div>
-              <Text variant="titleSmall" emphasized style={{ marginBottom: 6 }}>Trilha de auditoria</Text>
+              <Text variant="titleSmall" emphasized style={{ marginBottom: 6 }}>
+                Trilha de auditoria
+              </Text>
               <List segmented>
                 {selectedPay.events.map((ev) => (
-                  <ListItem key={ev.id} title={ev.eventType} subtitle={`${ev.actor} · ${formatDate(ev.createdAt, true)}`} />
+                  <ListItem
+                    key={ev.id}
+                    title={ev.eventType}
+                    subtitle={`${ev.actor} · ${formatDate(ev.createdAt, true)}`}
+                  />
                 ))}
               </List>
             </div>
@@ -427,13 +531,22 @@ function safeUuid(): string {
         title="Novo favorecido Pix"
         actions={
           <>
-            <Button variant="text" onClick={() => setRecOpen(false)}>Cancelar</Button>
-            <Button variant="filled" onClick={() => void addRecipient()}>Salvar</Button>
+            <Button variant="text" onClick={() => setRecOpen(false)}>
+              Cancelar
+            </Button>
+            <Button variant="filled" onClick={() => void addRecipient()}>
+              Salvar
+            </Button>
           </>
         }
       >
         <TextField label="Nome" value={recName} onChange={(e) => setRecName(e.target.value)} />
-        <TextField label="Chave Pix" value={recKey} onChange={(e) => setRecKey(e.target.value)} placeholder="CPF, CNPJ, e-mail, telefone ou EVP" />
+        <TextField
+          label="Chave Pix"
+          value={recKey}
+          onChange={(e) => setRecKey(e.target.value)}
+          placeholder="CPF, CNPJ, e-mail, telefone ou EVP"
+        />
       </Dialog>
     </Page>
   );

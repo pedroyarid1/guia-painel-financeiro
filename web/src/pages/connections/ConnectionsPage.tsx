@@ -24,7 +24,7 @@ import { formatRelativeSync } from '../../design/format.ts';
 import { AsyncContent, Grid, GridItem, Page } from '../../design/page/Page.tsx';
 import { usePrivacy } from '../../design/providers/PrivacyProvider.tsx';
 import { useSnackbar } from '../../design/providers/SnackbarProvider.tsx';
-import { useTheme, type ThemePreference } from '../../design/providers/ThemeProvider.tsx';
+import { type ThemePreference, useTheme } from '../../design/providers/ThemeProvider.tsx';
 import { useMeta } from '../../state/meta.tsx';
 import { useSyncAction } from '../../state/syncAction.ts';
 
@@ -41,7 +41,11 @@ export default function ConnectionsPage() {
   const pairRes = useApi<PairingInfoResponse>('/api/auth/pairing', version);
   const [showAutoHidden, setShowAutoHidden] = useState(false);
 
-  const toggleAccountHidden = async (accountId: string, currentlyHidden: boolean, prevOverride: boolean | null) => {
+  const toggleAccountHidden = async (
+    accountId: string,
+    currentlyHidden: boolean,
+    prevOverride: boolean | null,
+  ) => {
     await api.setAccountVisibility(accountId, !currentlyHidden);
     bumpVersion();
     snack.showUndo(currentlyHidden ? 'Conta exibida novamente.' : 'Conta ocultada.', async () => {
@@ -54,13 +58,21 @@ export default function ConnectionsPage() {
     await api.deleteRule(r.id);
     bumpVersion();
     snack.showUndo(`Regra "${r.pattern}" removida.`, async () => {
-      await api.createRule({ pattern: r.pattern, categoryId: r.categoryId, id: r.id, createdAt: r.createdAt });
+      await api.createRule({
+        pattern: r.pattern,
+        categoryId: r.categoryId,
+        id: r.id,
+        createdAt: r.createdAt,
+      });
       bumpVersion();
     });
   };
 
   return (
-    <Page title="Conexões e ajustes" subtitle="Saúde das conexões, contas ocultas, regras, aparência e app Android local">
+    <Page
+      title="Conexões e ajustes"
+      subtitle="Saúde das conexões, contas ocultas, regras, aparência e app Android local"
+    >
       <AsyncContent data={conns.data} loading={conns.loading} error={conns.error} onRetry={conns.reload}>
         {(d) => {
           const allAccounts = d.items.flatMap((i) => i.accounts);
@@ -69,7 +81,15 @@ export default function ConnectionsPage() {
             <Grid>
               <GridItem md={12}>
                 <Card variant={d.dataSource === 'mock' ? 'tonal' : 'primary'}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      flexWrap: 'wrap',
+                      gap: 12,
+                      alignItems: 'center',
+                    }}
+                  >
                     <div>
                       <Text variant="titleMedium" emphasized>
                         {d.dataSource === 'mock'
@@ -122,8 +142,17 @@ export default function ConnectionsPage() {
                       );
                       return (
                         <div key={item.itemId}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-                            <Text variant="titleSmall" emphasized>{item.institution}</Text>
+                          <div
+                            style={{
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              alignItems: 'center',
+                              marginBottom: 6,
+                            }}
+                          >
+                            <Text variant="titleSmall" emphasized>
+                              {item.institution}
+                            </Text>
                             <SyncStatus state={item.state} />
                           </div>
                           {item.alert && (
@@ -150,7 +179,11 @@ export default function ConnectionsPage() {
                                       icon={acc.effectiveHidden ? 'visibility_off' : 'visibility'}
                                       label={acc.effectiveHidden ? 'Mostrar conta' : 'Ocultar conta'}
                                       onClick={() =>
-                                        void toggleAccountHidden(acc.accountId, acc.effectiveHidden, acc.hiddenOverride)
+                                        void toggleAccountHidden(
+                                          acc.accountId,
+                                          acc.effectiveHidden,
+                                          acc.hiddenOverride,
+                                        )
                                       }
                                     />
                                   </div>
@@ -190,16 +223,24 @@ export default function ConnectionsPage() {
                   <Card variant="elevated" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                     <SectionHeader title="App Android / Rede local" />
                     <Text variant="bodySmall" color="muted">
-                      Este painel é um PWA instalável no Android (Chrome → "Adicionar à tela inicial") e também inclui `capacitor.config.ts` para gerar APK nativo local ou rodar via Termux.
+                      Este painel é um PWA instalável no Android (Chrome → "Adicionar à tela inicial") e
+                      também inclui `capacitor.config.ts` para gerar APK nativo local ou rodar via Termux.
                     </Text>
                     {pairRes.data?.enabled && pairRes.data.pairingUrls[0] ? (
                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-                        <QrCode value={pairRes.data.pairingUrls[0]} size={150} label="QR Code de pareamento Android" />
-                        <Text variant="bodySmall" color="muted">Escaneie no Android para parear com APP_ACCESS_TOKEN.</Text>
+                        <QrCode
+                          value={pairRes.data.pairingUrls[0]}
+                          size={150}
+                          label="QR Code de pareamento Android"
+                        />
+                        <Text variant="bodySmall" color="muted">
+                          Escaneie no Android para parear com APP_ACCESS_TOKEN.
+                        </Text>
                       </div>
                     ) : (
                       <Text variant="bodySmall" color="muted">
-                        Para parear via Wi-Fi/Tailscale, defina <code>BIND_HOST=0.0.0.0</code> e <code>APP_ACCESS_TOKEN</code> (≥ 24 chars) no <code>.env</code>.
+                        Para parear via Wi-Fi/Tailscale, defina <code>BIND_HOST=0.0.0.0</code> e{' '}
+                        <code>APP_ACCESS_TOKEN</code> (≥ 24 chars) no <code>.env</code>.
                       </Text>
                     )}
                   </Card>
@@ -208,9 +249,14 @@ export default function ConnectionsPage() {
 
               <GridItem md={6}>
                 <Card variant="elevated">
-                  <SectionHeader title="Regras de categoria" subtitle="Aplicadas automaticamente antes do banco" />
+                  <SectionHeader
+                    title="Regras de categoria"
+                    subtitle="Aplicadas automaticamente antes do banco"
+                  />
                   {(rulesRes.data?.rules.length ?? 0) === 0 ? (
-                    <Text variant="bodySmall" color="muted">Nenhuma regra criada ainda. Crie uma ao editar uma transação.</Text>
+                    <Text variant="bodySmall" color="muted">
+                      Nenhuma regra criada ainda. Crie uma ao editar uma transação.
+                    </Text>
                   ) : (
                     <List segmented>
                       {rulesRes.data?.rules.map((r) => (
@@ -218,7 +264,14 @@ export default function ConnectionsPage() {
                           key={r.id}
                           title={`"${r.pattern}" → ${r.categoryName}`}
                           subtitle={`${r.matchCount} correspondência(s) hoje`}
-                          trailing={<IconButton size="sm" icon="delete" label="Apagar regra" onClick={() => void removeRule(r)} />}
+                          trailing={
+                            <IconButton
+                              size="sm"
+                              icon="delete"
+                              label="Apagar regra"
+                              onClick={() => void removeRule(r)}
+                            />
+                          }
                         />
                       ))}
                     </List>

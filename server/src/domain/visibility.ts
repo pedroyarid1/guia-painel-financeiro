@@ -11,7 +11,10 @@ export interface AccountActivity {
  * Returns IDs of ghost/unused or zero-activity twin accounts that should be auto-hidden
  * without ever deleting records from SQLite.
  */
-export function autoHiddenAccounts(accounts: AccountRecord[], activityById: Map<string, AccountActivity>): Set<string> {
+export function autoHiddenAccounts(
+  accounts: AccountRecord[],
+  activityById: Map<string, AccountActivity>,
+): Set<string> {
   const hidden = new Set<string>();
   const activeWithActivity = new Set<string>();
 

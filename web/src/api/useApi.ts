@@ -23,6 +23,7 @@ export function useApi<T>(url: string | null, version = 0) {
   }, []);
 
   useEffect(() => {
+    void tick;
     if (!url) {
       setData(null);
       setLoading(false);

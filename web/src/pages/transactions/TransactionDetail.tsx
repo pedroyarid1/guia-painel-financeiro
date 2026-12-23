@@ -10,16 +10,16 @@ import { orderCategoriesFor } from './categoryOrder.ts';
 
 function defaultRulePattern(tx: TransactionDto): string {
   const base = (tx.counterpartName || prettyDescription(tx.description)).toLowerCase();
-  return base.replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim().split(' ').slice(0, 3).join(' ');
+  return base
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(' ')
+    .slice(0, 3)
+    .join(' ');
 }
 
-export function TransactionDetail({
-  tx,
-  onDone,
-}: {
-  tx: TransactionDto;
-  onDone: () => void;
-}) {
+export function TransactionDetail({ tx, onDone }: { tx: TransactionDto; onDone: () => void }) {
   const { categories, bumpVersion } = useMeta();
   const snack = useSnackbar();
   const [catQuery, setCatQuery] = useState('');
@@ -112,10 +112,18 @@ export function TransactionDetail({
         <Text variant="headlineMedium" emphasized>
           <Money cents={tx.flow === 'income' ? Math.abs(tx.amountCents) : -tx.amountCents} signed />
         </Text>
-        <Text variant="bodySmall" color="muted">{formatDate(tx.date, true)} · {tx.accountName}</Text>
+        <Text variant="bodySmall" color="muted">
+          {formatDate(tx.date, true)} · {tx.accountName}
+        </Text>
       </div>
 
-      <div style={{ padding: '10px 12px', borderRadius: 12, background: 'var(--md-sys-color-surface-container-low)' }}>
+      <div
+        style={{
+          padding: '10px 12px',
+          borderRadius: 12,
+          background: 'var(--md-sys-color-surface-container-low)',
+        }}
+      >
         <Text variant="bodySmall" color="muted">
           <strong>Por que está aqui:</strong> {tx.explainReason}
         </Text>

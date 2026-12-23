@@ -71,7 +71,8 @@ export function loadAccounts(db: SqliteDb, onlyVisible = false): AccountRecord[]
     lastSyncAt: r.last_sync_at,
     isRemoved: Boolean(r.is_removed),
     autoHidden: Boolean(r.auto_hidden),
-    hiddenOverride: r.hidden_override === null || r.hidden_override === undefined ? null : Boolean(r.hidden_override),
+    hiddenOverride:
+      r.hidden_override === null || r.hidden_override === undefined ? null : Boolean(r.hidden_override),
   }));
 }
 
@@ -89,7 +90,9 @@ export function loadBills(db: SqliteDb): BillRecord[] {
 }
 
 export function loadTransactions(db: SqliteDb, includeRemoved = false): TxRecord[] {
-  const sql = includeRemoved ? 'SELECT * FROM transactions' : 'SELECT * FROM transactions WHERE is_removed = 0';
+  const sql = includeRemoved
+    ? 'SELECT * FROM transactions'
+    : 'SELECT * FROM transactions WHERE is_removed = 0';
   const rows = db.prepare(sql).all() as Array<Record<string, any>>;
   return rows.map((r) => ({
     localKey: r.local_key,
@@ -220,7 +223,9 @@ export function loadInvestments(db: SqliteDb, onlyActive = true): InvestmentReco
 export function loadInvestmentTxs(db: SqliteDb, investmentId?: string): InvestmentTxRecord[] {
   const rows = (
     investmentId
-      ? db.prepare('SELECT * FROM investment_transactions WHERE investment_id = ? ORDER BY date DESC').all(investmentId)
+      ? db
+          .prepare('SELECT * FROM investment_transactions WHERE investment_id = ? ORDER BY date DESC')
+          .all(investmentId)
       : db.prepare('SELECT * FROM investment_transactions ORDER BY date').all()
   ) as Array<Record<string, any>>;
   return rows.map((r) => ({
@@ -241,7 +246,9 @@ export function loadAccountSnapshots(db: SqliteDb, fromDate?: string): AccountSn
   const rows = (
     fromDate
       ? db
-          .prepare(`SELECT * FROM account_snapshots WHERE date >= ? AND ${COUNTED_SNAPSHOT_SQL} ORDER BY date`)
+          .prepare(
+            `SELECT * FROM account_snapshots WHERE date >= ? AND ${COUNTED_SNAPSHOT_SQL} ORDER BY date`,
+          )
           .all(fromDate)
       : db.prepare(`SELECT * FROM account_snapshots WHERE ${COUNTED_SNAPSHOT_SQL} ORDER BY date`).all()
   ) as Array<Record<string, any>>;

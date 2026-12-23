@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { SPRINGS } from '../motion.ts';
 import { Icon } from './Icon.tsx';
 import { Presence } from './Presence.tsx';
@@ -44,7 +44,12 @@ export function Dialog({
           >
             <div className="md-dialog-head">
               <h3 className="md-text md-text--titleLarge is-emphasized">{title}</h3>
-              <button type="button" className="md-icon-btn md-icon-btn--standard md-icon-btn--sm" aria-label="Fechar" onClick={onClose}>
+              <button
+                type="button"
+                className="md-icon-btn md-icon-btn--standard md-icon-btn--sm"
+                aria-label="Fechar"
+                onClick={onClose}
+              >
                 <Icon name="close" size={20} />
               </button>
             </div>

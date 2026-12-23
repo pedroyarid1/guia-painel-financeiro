@@ -1,8 +1,13 @@
-import type { NetWorthPoint, NextBillSummary, OverviewResponse, SpendingBasis } from '../../../shared/types.ts';
+import type {
+  NetWorthPoint,
+  NextBillSummary,
+  OverviewResponse,
+  SpendingBasis,
+} from '../../../shared/types.ts';
 import type { SqliteDb } from '../db/index.ts';
 import {
-  loadAccounts,
   loadAccountSnapshots,
+  loadAccounts,
   loadCategories,
   loadInvestmentSnapshots,
   loadItems,
@@ -29,12 +34,8 @@ export function getOverview(
   const isCurrentMonth = month === currentMonth;
 
   const accounts = loadAccounts(db, true);
-  const accountsCents = accounts
-    .filter((a) => a.kind === 'BANK')
-    .reduce((s, a) => s + a.balanceCents, 0);
-  const cardDebt = accounts
-    .filter((a) => a.kind === 'CREDIT')
-    .reduce((s, a) => s + cardDebtCents(a), 0);
+  const accountsCents = accounts.filter((a) => a.kind === 'BANK').reduce((s, a) => s + a.balanceCents, 0);
+  const cardDebt = accounts.filter((a) => a.kind === 'CREDIT').reduce((s, a) => s + cardDebtCents(a), 0);
   const investments = getInvestments(db, today);
   const investmentsCents = investments.totalCents;
   const totalNetWorth = accountsCents + investmentsCents - cardDebt;

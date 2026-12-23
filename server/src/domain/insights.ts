@@ -64,8 +64,17 @@ export function generateInsights(input: InsightInput): InsightCandidate[] {
     const { counted } = countedParents(txs, currentMonth, 'bill', categoriesById);
     for (const [parentId, spent] of counted) {
       if (spent < cfg.spendingOutlier.minAmountCents) continue;
-      const hist = avgUpToDay(txs, currentMonth, day, cfg.spendingOutlier.months, 'bill', categoriesById, parentId);
-      const expected = hist.avgUpToCutoffCents > 0 ? hist.avgUpToCutoffCents : Math.round(hist.avgTotalCents * pace);
+      const hist = avgUpToDay(
+        txs,
+        currentMonth,
+        day,
+        cfg.spendingOutlier.months,
+        'bill',
+        categoriesById,
+        parentId,
+      );
+      const expected =
+        hist.avgUpToCutoffCents > 0 ? hist.avgUpToCutoffCents : Math.round(hist.avgTotalCents * pace);
       if (expected <= 0) continue;
       const diff = spent - expected;
       if (spent >= expected * cfg.spendingOutlier.ratio && diff >= cfg.spendingOutlier.minDifferenceCents) {
@@ -86,7 +95,12 @@ export function generateInsights(input: InsightInput): InsightCandidate[] {
   }
 
   // 2. duplicate_charge
-  for (const dup of findDuplicateCharges(txs, today, cfg.duplicateCharge.maxDays, cfg.duplicateCharge.lookbackDays)) {
+  for (const dup of findDuplicateCharges(
+    txs,
+    today,
+    cfg.duplicateCharge.maxDays,
+    cfg.duplicateCharge.lookbackDays,
+  )) {
     out.push({
       id: `duplicate_charge:${dup.first.localKey}:${dup.second.localKey}`,
       type: 'duplicate_charge',
@@ -179,9 +193,7 @@ export function generateInsights(input: InsightInput): InsightCandidate[] {
           id: `issuer_concentration:${issuer}:${currentMonth}`,
           type: 'issuer_concentration',
           severity: overFgc ? 'alert' : 'warning',
-          title: overFgc
-            ? `Acima do teto do FGC em ${issuer}`
-            : `Concentração elevada em ${issuer}`,
+          title: overFgc ? `Acima do teto do FGC em ${issuer}` : `Concentração elevada em ${issuer}`,
           body: overFgc
             ? `Você tem {{money:${entry.fgc}}} em títulos elegíveis ao FGC (CDB/LCI/LCA/LC/RDB) de ${issuer}, acima do limite de {{money:${cfg.issuerConcentration.fgcLimitCents}}}.`
             : `${issuer} concentra ${pct.toFixed(1).replace('.', ',')}% da carteira ({{money:${entry.total}}}).`,
@@ -258,7 +270,10 @@ export function generateInsights(input: InsightInput): InsightCandidate[] {
         id: `authorization_expiring:${item.itemId}`,
         type: 'authorization_expiring',
         severity: daysLeft <= 0 ? 'alert' : 'warning',
-        title: daysLeft <= 0 ? `Autorização vencida: ${item.institution}` : `Autorização vencendo: ${item.institution}`,
+        title:
+          daysLeft <= 0
+            ? `Autorização vencida: ${item.institution}`
+            : `Autorização vencendo: ${item.institution}`,
         body:
           daysLeft <= 0
             ? `Renove a autorização do Meu Pluggy para continuar recebendo dados de ${item.institution}.`

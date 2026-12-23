@@ -13,7 +13,9 @@ export function isDebitCardPurchase(tx: Pick<TxRecord, 'description' | 'descript
   return /\bcompras? no debito\b/.test(t);
 }
 
-export function isRefundText(tx: Pick<TxRecord, 'description' | 'descriptionRaw' | 'operationType'>): boolean {
+export function isRefundText(
+  tx: Pick<TxRecord, 'description' | 'descriptionRaw' | 'operationType'>,
+): boolean {
   if (tx.operationType && /ESTORNO|REFUND|CHARGEBACK/i.test(tx.operationType)) return true;
   const t = normalizeText(`${tx.description} ${tx.descriptionRaw ?? ''}`);
   return /\b(estorno|reembolso|devolucao|chargeback|credito em loja)\b/.test(t);
@@ -25,7 +27,9 @@ export function isRefund(tx: TxRecord, pairedRefundKeys?: Set<string>): boolean 
   return isRefundText(tx);
 }
 
-export function isInvestmentIncome(tx: Pick<TxRecord, 'type' | 'description' | 'descriptionRaw' | 'operationType'>): boolean {
+export function isInvestmentIncome(
+  tx: Pick<TxRecord, 'type' | 'description' | 'descriptionRaw' | 'operationType'>,
+): boolean {
   if (tx.type !== 'CREDIT') return false;
   const op = (tx.operationType ?? '').toUpperCase();
   if (/DIVIDEND|RENDIMENT|JCP|JUROS_SOBRE_CAPITAL|PROVENTO/.test(op)) return true;
@@ -52,7 +56,8 @@ export function isBillPayment(tx: TxRecord, account: AccountRecord, bills: BillR
   if (account.kind === 'CREDIT') {
     if (tx.type !== 'CREDIT') return false;
     if ((tx.operationType ?? '').toUpperCase() === 'PAGAMENTO_FATURA') return true;
-    if (/\b(pagamento|pagto|pgto).*(fatura|cartao)\b/.test(t) || /\bpagamento recebido\b/.test(t)) return true;
+    if (/\b(pagamento|pagto|pgto).*(fatura|cartao)\b/.test(t) || /\bpagamento recebido\b/.test(t))
+      return true;
     if (isRefundText(tx)) return false;
     return bills.some(
       (b) =>
@@ -99,7 +104,10 @@ export function mentionsOwner(tx: TxRecord, owners: string[], taxDocs: string[])
  * Pairs opposite-sign transactions with the exact same absolute amount across
  * distinct BANK accounts within 2 days. Closest date difference pairs first.
  */
-export function pairOwnTransfers(txs: TxRecord[], accountsById: Map<string, AccountRecord>): Map<string, string> {
+export function pairOwnTransfers(
+  txs: TxRecord[],
+  accountsById: Map<string, AccountRecord>,
+): Map<string, string> {
   const bankTxs = txs.filter((tx) => {
     const acc = accountsById.get(tx.accountId);
     return acc?.kind === 'BANK' && !tx.isRemoved && !tx.isDuplicate;
@@ -162,11 +170,16 @@ export function matchRefunds(txs: TxRecord[], accountsById: Map<string, AccountR
     const credits = list.filter((t) => t.type === 'CREDIT' && !isInvestmentIncome(t));
 
     for (const credit of credits) {
-      if (/\b(pagamento|pagto|pgto).*(fatura|cartao)\b/.test(txText(credit)) || /\bpagamento recebido\b/.test(txText(credit))) {
+      if (
+        /\b(pagamento|pagto|pgto).*(fatura|cartao)\b/.test(txText(credit)) ||
+        /\bpagamento recebido\b/.test(txText(credit))
+      ) {
         continue;
       }
       const abs = Math.abs(credit.spendCents);
-      const cDesc = normalizeText(credit.description).replace(/\b(estorno|reembolso|devolucao|chargeback)\b/g, '').trim();
+      const cDesc = normalizeText(credit.description)
+        .replace(/\b(estorno|reembolso|devolucao|chargeback)\b/g, '')
+        .trim();
       const cTokens = new Set(cDesc.split(' ').filter((w) => w.length >= 3));
       const hintRefund = isRefundText(credit);
 
@@ -203,10 +216,18 @@ export function detectMovement(
 ): { isMovement: boolean; reason: MovementReason | null; reviewFlag: string | null } {
   const ambiguous = isAmbiguousBillPayment(tx, account);
   if (isBillPayment(tx, account, bills)) {
-    return { isMovement: true, reason: 'bill_payment', reviewFlag: ambiguous ? 'ambiguous_bill_payment' : null };
+    return {
+      isMovement: true,
+      reason: 'bill_payment',
+      reviewFlag: ambiguous ? 'ambiguous_bill_payment' : null,
+    };
   }
   if (account.kind === 'BANK') {
-    if (ownPairs.has(tx.localKey) || tx.pluggyCategoryId?.startsWith('04') || mentionsOwner(tx, owners, taxDocs)) {
+    if (
+      ownPairs.has(tx.localKey) ||
+      tx.pluggyCategoryId?.startsWith('04') ||
+      mentionsOwner(tx, owners, taxDocs)
+    ) {
       return { isMovement: true, reason: 'own_transfer', reviewFlag: null };
     }
     if (isInvestmentMovement(tx, account)) {

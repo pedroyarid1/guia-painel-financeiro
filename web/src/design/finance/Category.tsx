@@ -33,11 +33,7 @@ export function CategoryDot({ color, size = 10 }: { color: string; size?: number
   const { theme } = useTheme();
   const tone = categoryTone(color, theme);
   return (
-    <span
-      className="fin-cat-dot"
-      style={{ width: size, height: size, background: tone.color }}
-      aria-hidden
-    />
+    <span className="fin-cat-dot" style={{ width: size, height: size, background: tone.color }} aria-hidden />
   );
 }
 

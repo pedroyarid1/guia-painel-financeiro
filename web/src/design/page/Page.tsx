@@ -48,7 +48,9 @@ export function Page({
             </Text>
           )}
         </div>
-        {actions && <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>{actions}</div>}
+        {actions && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>{actions}</div>
+        )}
       </header>
       {children}
     </div>
@@ -146,8 +148,6 @@ export function AsyncContent<T>({
     return empty ? <EmptyState {...empty} /> : null;
   }
   return (
-    <div style={{ opacity: loading ? 0.72 : 1, transition: 'opacity 140ms ease' }}>
-      {children(data)}
-    </div>
+    <div style={{ opacity: loading ? 0.72 : 1, transition: 'opacity 140ms ease' }}>{children(data)}</div>
   );
 }

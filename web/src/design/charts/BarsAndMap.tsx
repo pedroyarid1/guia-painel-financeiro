@@ -9,13 +9,7 @@ export interface BarItem {
   color?: string;
 }
 
-export function HorizontalBars({
-  items,
-  maxCents,
-}: {
-  items: BarItem[];
-  maxCents?: number;
-}) {
+export function HorizontalBars({ items, maxCents }: { items: BarItem[]; maxCents?: number }) {
   const { theme } = useTheme();
   const max = maxCents ?? Math.max(1, ...items.map((i) => i.amountCents));
   return (
@@ -30,7 +24,10 @@ export function HorizontalBars({
               <span className="ch-hbar-val">
                 <Money cents={it.amountCents} />
                 {it.share !== undefined && (
-                  <span className="ch-hbar-share tabular"> {(it.share * 100).toFixed(1).replace('.', ',')}%</span>
+                  <span className="ch-hbar-share tabular">
+                    {' '}
+                    {(it.share * 100).toFixed(1).replace('.', ',')}%
+                  </span>
                 )}
               </span>
             </div>
@@ -46,7 +43,10 @@ export function HorizontalBars({
 
 export function TreemapChart({ items }: { items: BarItem[] }) {
   const { theme } = useTheme();
-  const total = Math.max(1, items.reduce((s, i) => s + Math.max(0, i.amountCents), 0));
+  const total = Math.max(
+    1,
+    items.reduce((s, i) => s + Math.max(0, i.amountCents), 0),
+  );
   return (
     <div className="ch-treemap">
       {items.map((it, idx) => {
@@ -63,7 +63,9 @@ export function TreemapChart({ items }: { items: BarItem[] }) {
             }}
           >
             <span className="ch-treemap-name md-truncate">{it.name}</span>
-            <span className="ch-treemap-pct tabular">{((it.amountCents / total) * 100).toFixed(1).replace('.', ',')}%</span>
+            <span className="ch-treemap-pct tabular">
+              {((it.amountCents / total) * 100).toFixed(1).replace('.', ',')}%
+            </span>
           </div>
         );
       })}
@@ -86,7 +88,9 @@ export function TimelineChart({
           <div key={it.id} className="ch-tl-row">
             <div className="ch-tl-label">
               <span className="md-truncate">{it.name}</span>
-              <span className="md-text-color--muted tabular">{it.dueDate.split('-').reverse().join('/')}</span>
+              <span className="md-text-color--muted tabular">
+                {it.dueDate.split('-').reverse().join('/')}
+              </span>
             </div>
             <div className="ch-tl-track">
               <div

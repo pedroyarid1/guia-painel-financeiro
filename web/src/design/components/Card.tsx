@@ -44,7 +44,13 @@ export function Card({
   }
   if (onClick) {
     return (
-      <button id={id} type="button" onClick={onClick} className={cls} style={{ ...style, textAlign: 'left', width: '100%' }}>
+      <button
+        id={id}
+        type="button"
+        onClick={onClick}
+        className={cls}
+        style={{ ...style, textAlign: 'left', width: '100%' }}
+      >
         {children}
       </button>
     );

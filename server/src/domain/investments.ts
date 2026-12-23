@@ -2,7 +2,12 @@ import type { AssetClass } from '../../../shared/types.ts';
 import { addDays, daysInMonth } from './dates.ts';
 import { cleanInvestmentName, cleanIssuerName, isNubankCaixinha } from './investment-names.ts';
 import { normalizeText } from './money.ts';
-import type { BenchmarkPoint, InvestmentRecord, InvestmentSnapshotRecord, InvestmentTxRecord } from './types.ts';
+import type {
+  BenchmarkPoint,
+  InvestmentRecord,
+  InvestmentSnapshotRecord,
+  InvestmentTxRecord,
+} from './types.ts';
 
 export const FGC_ELIGIBLE_SUBTYPES = new Set(['CDB', 'LCI', 'LCA', 'LC', 'RDB', 'DPGE']);
 
@@ -28,16 +33,19 @@ export function mapAssetClass(type: string, subtype: string | null | undefined, 
     if (s.includes('ETF') || /\betf\b/.test(n) || /\b(ivvb11|bova11|smal11|hash11|voo|vt|qqq)\b/.test(n)) {
       return 'ETFs';
     }
-    if (s.includes('REAL_ESTATE') || /11$/.test(name.trim()) && /fii|imob/.test(n)) return 'FIIs';
+    if (s.includes('REAL_ESTATE') || (/11$/.test(name.trim()) && /fii|imob/.test(n))) return 'FIIs';
     return 'Ações';
   }
   if (t === 'ETF') return 'ETFs';
   if (t === 'REAL_ESTATE_FUND' || s === 'REAL_ESTATE_FUND') return 'FIIs';
-  if (t === 'SECURITY' || s.includes('RETIREMENT') || /\b(pgbl|vgbl|previdencia)\b/.test(n)) return 'Previdência';
+  if (t === 'SECURITY' || s.includes('RETIREMENT') || /\b(pgbl|vgbl|previdencia)\b/.test(n))
+    return 'Previdência';
   return 'Outros';
 }
 
-export function formatRateLabel(inv: Pick<InvestmentRecord, 'rate' | 'rateType' | 'fixedAnnualRate'>): string | null {
+export function formatRateLabel(
+  inv: Pick<InvestmentRecord, 'rate' | 'rateType' | 'fixedAnnualRate'>,
+): string | null {
   const rt = (inv.rateType ?? '').toUpperCase();
   if (inv.rate !== null && inv.rate !== undefined && inv.rate > 0) {
     const val = Number.isInteger(inv.rate) ? `${inv.rate}` : inv.rate.toFixed(2).replace('.', ',');
@@ -174,7 +182,12 @@ export function computePerformanceTwr(
     const mov = (m.movementType ?? '').toUpperCase();
     const amt = Math.abs(m.netAmountCents ?? m.amountCents ?? 0);
     if (amt === 0) continue;
-    if (type === 'INTEREST' || type === 'DIVIDEND' || type === 'TAX' || /JURO|DIVID|RENDIM|PROVENT/.test(type)) {
+    if (
+      type === 'INTEREST' ||
+      type === 'DIVIDEND' ||
+      type === 'TAX' ||
+      /JURO|DIVID|RENDIM|PROVENT/.test(type)
+    ) {
       continue;
     }
     if (type === 'BUY' || mov === 'CREDIT') {

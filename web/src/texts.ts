@@ -5,7 +5,8 @@ export const TEXTS = {
     'Por data da compra: cada compra entra no mês em que aconteceu (ideal para acompanhar hábitos de consumo).',
   spendingDef:
     'Soma das categorias de gasto com saldo positivo no mês. Investimentos, transferências próprias e categorias com estorno líquido maior que os gastos ficam em "Fora dos gastos".',
-  avg6mDef: 'Média simples dos 6 meses imediatamente anteriores ao mês selecionado (sem incluir o mês atual).',
+  avg6mDef:
+    'Média simples dos 6 meses imediatamente anteriores ao mês selecionado (sem incluir o mês atual).',
   forecastDef:
     'Soma o que você já gastou até hoje com a média histórica do que costuma gastar depois desta data nos últimos 6 meses.',
   twrDef:

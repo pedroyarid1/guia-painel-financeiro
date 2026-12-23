@@ -47,9 +47,12 @@ export function explainTransaction(
 ): string {
   if (tx.isDuplicate) return 'Marcada como duplicada de uma compra parcelada no mesmo período.';
   if (tx.isMovement) {
-    if (tx.movementReason === 'bill_payment') return 'Movimentação automática: pagamento de fatura de cartão.';
-    if (tx.movementReason === 'own_transfer') return 'Movimentação automática: transferência entre contas próprias.';
-    if (tx.movementReason === 'investment') return 'Movimentação automática: aplicação ou resgate de investimento.';
+    if (tx.movementReason === 'bill_payment')
+      return 'Movimentação automática: pagamento de fatura de cartão.';
+    if (tx.movementReason === 'own_transfer')
+      return 'Movimentação automática: transferência entre contas próprias.';
+    if (tx.movementReason === 'investment')
+      return 'Movimentação automática: aplicação ou resgate de investimento.';
     return 'Marcada manualmente como movimentação (fora de gastos e receitas).';
   }
   if (tx.reviewFlag === 'ambiguous_bill_payment') {
@@ -58,11 +61,14 @@ export function explainTransaction(
   if (tx.categorySource === 'manual') return `Categoria definida manualmente por você (${catName}).`;
   if (tx.categorySource === 'rule') {
     const hit = userRuleCategory(tx, rules, knownIds);
-    return hit ? `Regra automática "${hit.pattern}" → ${catName}.` : `Classificada por regra sua → ${catName}.`;
+    return hit
+      ? `Regra automática "${hit.pattern}" → ${catName}.`
+      : `Classificada por regra sua → ${catName}.`;
   }
   if (tx.categorySource === 'refund') return `Estorno pareado com a compra original (${catName}).`;
   if (tx.categorySource === 'pluggy') return `Sugestão do banco/Open Finance (${catName}).`;
-  if (tx.categorySource === 'keyword') return `Classificação automática por marca/palavra-chave (${catName}).`;
+  if (tx.categorySource === 'keyword')
+    return `Classificação automática por marca/palavra-chave (${catName}).`;
   return 'Sem categoria definida — escolha uma para completar os gráficos.';
 }
 

@@ -54,9 +54,10 @@ checks.push({
 });
 
 const dataDir = path.resolve(process.env.DATA_DIR || 'local-data');
-const customCats = [path.join(dataDir, 'custom-categories.json'), path.resolve('local-data/custom-categories.json')].find(
-  (p) => fs.existsSync(p),
-);
+const customCats = [
+  path.join(dataDir, 'custom-categories.json'),
+  path.resolve('local-data/custom-categories.json'),
+].find((p) => fs.existsSync(p));
 if (customCats) {
   try {
     const parsed = JSON.parse(fs.readFileSync(customCats, 'utf8'));

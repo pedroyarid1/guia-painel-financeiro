@@ -45,14 +45,22 @@ function latestPriceForTicker(
   return best ? { price: best.value, date: best.date } : null;
 }
 
-function toDto(row: ManualRow, benchmarks: Array<{ series: string; date: string; value: number }>, today: string): ManualInvestmentDto {
+function toDto(
+  row: ManualRow,
+  benchmarks: Array<{ series: string; date: string; value: number }>,
+  today: string,
+): ManualInvestmentDto {
   let effectiveCents = row.value_cents;
   if (row.kind === 'asset' && row.ticker && row.quantity && row.quantity > 0) {
     const px = latestPriceForTicker(benchmarks, row.ticker, today);
     if (px) effectiveCents = Math.round(px.price * row.quantity * 100);
   }
   const fx = latestFxRate(benchmarks, row.currency, today);
-  const brlValueCents = convertToBrlCents(effectiveCents, row.currency, fx?.rate ?? (row.currency === 'BRL' ? 1 : null));
+  const brlValueCents = convertToBrlCents(
+    effectiveCents,
+    row.currency,
+    fx?.rate ?? (row.currency === 'BRL' ? 1 : null),
+  );
   return {
     id: row.id,
     name: row.name,
@@ -76,7 +84,9 @@ function toDto(row: ManualRow, benchmarks: Array<{ series: string; date: string;
 }
 
 export function rebuildManualSnapshots(db: SqliteDb, manualId: number, today: string): void {
-  const row = db.prepare('SELECT * FROM manual_investments WHERE id = ?').get(manualId) as ManualRow | undefined;
+  const row = db.prepare('SELECT * FROM manual_investments WHERE id = ?').get(manualId) as
+    | ManualRow
+    | undefined;
   if (!row) return;
   const invKey = `man_${manualId}`;
   db.prepare('DELETE FROM investment_snapshots WHERE investment_id = ?').run(invKey);
@@ -163,7 +173,11 @@ export async function lookupTicker(
     instrumentType: hit.instrumentType,
     priceCents,
     priceDate: last.date,
-    brlPriceCents: convertToBrlCents(priceCents, hit.currency, fx?.rate ?? (hit.currency === 'BRL' ? 1 : null)),
+    brlPriceCents: convertToBrlCents(
+      priceCents,
+      hit.currency,
+      fx?.rate ?? (hit.currency === 'BRL' ? 1 : null),
+    ),
     fxRate: fx?.rate ?? null,
   };
 }
@@ -250,9 +264,9 @@ export async function updateManualInvestment(
   today: string,
   mode: 'mock' | 'pluggy',
 ): Promise<ManualInvestmentDto> {
-  const existing = db.prepare('SELECT * FROM manual_investments WHERE id = ? AND deleted_at IS NULL').get(id) as
-    | ManualRow
-    | undefined;
+  const existing = db
+    .prepare('SELECT * FROM manual_investments WHERE id = ? AND deleted_at IS NULL')
+    .get(id) as ManualRow | undefined;
   if (!existing) throw new HttpError(404, 'NOT_FOUND', 'Investimento manual não encontrado.');
 
   const benchmarks = loadBenchmarks(db);
@@ -265,7 +279,7 @@ export async function updateManualInvestment(
   const quantity = input.quantity !== undefined ? input.quantity : existing.quantity;
   const refDate =
     input.referenceDate && isValidDate(input.referenceDate) ? input.referenceDate : existing.reference_date;
-  const note = input.note !== undefined ? (input.note?.trim() || null) : existing.note;
+  const note = input.note !== undefined ? input.note?.trim() || null : existing.note;
   let valueCents = input.valueCents !== undefined ? Math.round(input.valueCents) : existing.value_cents;
 
   if (existing.kind === 'asset' && existing.ticker && input.quantity !== undefined && quantity !== null) {
@@ -282,7 +296,11 @@ export async function updateManualInvestment(
       const px = latestPriceForTicker(loadBenchmarks(db), existing.ticker, today);
       const flowCents = px ? Math.round(px.price * deltaQty * 100) : 0;
       const fx = latestFxRate(loadBenchmarks(db), existing.currency, today);
-      const flowBrlCents = convertToBrlCents(flowCents, existing.currency, fx?.rate ?? (existing.currency === 'BRL' ? 1 : null));
+      const flowBrlCents = convertToBrlCents(
+        flowCents,
+        existing.currency,
+        fx?.rate ?? (existing.currency === 'BRL' ? 1 : null),
+      );
       db.prepare(
         'INSERT INTO manual_investment_flows (manual_id, date, flow_cents, currency, flow_brl_cents) VALUES (?, ?, ?, ?, ?)',
       ).run(id, today, flowCents, existing.currency, flowBrlCents);
@@ -291,7 +309,11 @@ export async function updateManualInvestment(
     const delta = valueCents - prevDto.valueCents;
     if (delta !== 0) {
       const fx = latestFxRate(benchmarks, existing.currency, today);
-      const flowBrlCents = convertToBrlCents(delta, existing.currency, fx?.rate ?? (existing.currency === 'BRL' ? 1 : null));
+      const flowBrlCents = convertToBrlCents(
+        delta,
+        existing.currency,
+        fx?.rate ?? (existing.currency === 'BRL' ? 1 : null),
+      );
       db.prepare(
         'INSERT INTO manual_investment_flows (manual_id, date, flow_cents, currency, flow_brl_cents) VALUES (?, ?, ?, ?, ?)',
       ).run(id, today, delta, existing.currency, flowBrlCents);
@@ -311,7 +333,9 @@ export async function updateManualInvestment(
 
 export function deleteManualInvestment(db: SqliteDb, id: number): void {
   const info = db
-    .prepare('UPDATE manual_investments SET deleted_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL')
+    .prepare(
+      'UPDATE manual_investments SET deleted_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL',
+    )
     .run(new Date().toISOString(), new Date().toISOString(), id);
   if (info.changes === 0) throw new HttpError(404, 'NOT_FOUND', 'Investimento manual não encontrado.');
 }

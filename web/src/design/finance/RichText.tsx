@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import type { InsightTextPart } from '../../../../shared/types.ts';
 import { Icon } from '../components/Icon.tsx';
 import { Dialog } from '../components/Overlay.tsx';
@@ -20,15 +20,7 @@ export function PrivateText({ text, mask = '••••' }: { text: string; mas
   return <span className="privacy-swap">{hidden ? mask : text}</span>;
 }
 
-export function InfoHint({
-  label,
-  title,
-  body,
-}: {
-  label?: string;
-  title: string;
-  body: string;
-}) {
+export function InfoHint({ label, title, body }: { label?: string; title: string; body: string }) {
   const [open, setOpen] = useState(false);
   return (
     <>

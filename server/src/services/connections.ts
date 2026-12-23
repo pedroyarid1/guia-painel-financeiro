@@ -35,7 +35,9 @@ export function listVisibleAccounts(db: SqliteDb): AccountDto[] {
 
 export function getSyncLog(db: SqliteDb, limit = 20): SyncLogResponse {
   const safe = Math.max(1, Math.min(100, Math.round(limit)));
-  const rows = db.prepare('SELECT * FROM sync_log ORDER BY id DESC LIMIT ?').all(safe) as Array<Record<string, any>>;
+  const rows = db.prepare('SELECT * FROM sync_log ORDER BY id DESC LIMIT ?').all(safe) as Array<
+    Record<string, any>
+  >;
   const runs: SyncRunDto[] = rows.map((r) => ({
     id: r.id,
     startedAt: r.started_at,
@@ -95,7 +97,9 @@ export function getConnections(
           totalTxCount: st?.total ?? 0,
         };
       });
-    const daysUntilExpiry = item.consentExpiresAt ? diffDays(today, item.consentExpiresAt.slice(0, 10)) : null;
+    const daysUntilExpiry = item.consentExpiresAt
+      ? diffDays(today, item.consentExpiresAt.slice(0, 10))
+      : null;
     return {
       itemId: item.itemId,
       institution: item.institution,

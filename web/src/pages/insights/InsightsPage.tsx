@@ -57,7 +57,11 @@ export default function InsightsPage() {
         error={res.error}
         onRetry={res.reload}
         isEmpty={(d) => d.items.length === 0 && d.mutedTypes.length === 0}
-        empty={{ icon: 'check_circle', title: 'Tudo em ordem', description: 'Nenhuma sugestão pendente no momento.' }}
+        empty={{
+          icon: 'check_circle',
+          title: 'Tudo em ordem',
+          description: 'Nenhuma sugestão pendente no momento.',
+        }}
       >
         {(d) => (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -66,10 +70,19 @@ export default function InsightsPage() {
               return (
                 <Card key={ins.id} variant={ins.dismissedAt ? 'filled' : 'elevated'}>
                   <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-                    <Icon name={sev.icon} size={22} filled style={{ color: `var(--md-sys-color-${sev.tone})`, marginTop: 2 }} />
+                    <Icon
+                      name={sev.icon}
+                      size={22}
+                      filled
+                      style={{ color: `var(--md-sys-color-${sev.tone})`, marginTop: 2 }}
+                    />
                     <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                      <Text variant="titleMedium" emphasized><RichText parts={ins.titleParts} /></Text>
-                      <Text variant="bodyMedium" color="muted"><RichText parts={ins.bodyParts} /></Text>
+                      <Text variant="titleMedium" emphasized>
+                        <RichText parts={ins.titleParts} />
+                      </Text>
+                      <Text variant="bodyMedium" color="muted">
+                        <RichText parts={ins.bodyParts} />
+                      </Text>
                       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
                         {ins.link && (
                           <Button variant="tonal" size="xs" onClick={() => navigate(ins.link!)}>
@@ -117,7 +130,9 @@ export default function InsightsPage() {
 
             {d.mutedTypes.length > 0 && (
               <Card variant="tonal">
-                <Text variant="titleSmall" emphasized style={{ marginBottom: 8 }}>Tipos silenciados</Text>
+                <Text variant="titleSmall" emphasized style={{ marginBottom: 8 }}>
+                  Tipos silenciados
+                </Text>
                 <ChipSet>
                   {d.mutedTypes.map((t) => (
                     <Chip

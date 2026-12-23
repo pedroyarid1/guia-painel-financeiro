@@ -5,14 +5,7 @@ export type CategorySource = 'manual' | 'rule' | 'pluggy' | 'keyword' | 'refund'
 export type MovementReason = 'bill_payment' | 'own_transfer' | 'investment' | 'manual';
 export type FlowKind = 'expense' | 'income' | 'movement' | 'excluded';
 export type AssetClass =
-  | 'Renda fixa'
-  | 'Fundos'
-  | 'Ações'
-  | 'ETFs'
-  | 'FIIs'
-  | 'Previdência'
-  | 'Exterior'
-  | 'Outros';
+  'Renda fixa' | 'Fundos' | 'Ações' | 'ETFs' | 'FIIs' | 'Previdência' | 'Exterior' | 'Outros';
 export const ASSET_CLASSES: AssetClass[] = [
   'Renda fixa',
   'Fundos',
@@ -46,13 +39,7 @@ export type InsightType =
 export type PaymentProviderKind = 'mock' | 'pluggy';
 export type PaymentKind = 'pix_key' | 'brcode' | 'bill';
 export type PaymentStatus =
-  | 'draft'
-  | 'awaiting_bank_auth'
-  | 'authorized'
-  | 'completed'
-  | 'rejected'
-  | 'expired'
-  | 'canceled';
+  'draft' | 'awaiting_bank_auth' | 'authorized' | 'completed' | 'rejected' | 'expired' | 'canceled';
 export type PixKeyType = 'cpf' | 'cnpj' | 'email' | 'phone' | 'evp';
 
 export interface ApiErrorBody {

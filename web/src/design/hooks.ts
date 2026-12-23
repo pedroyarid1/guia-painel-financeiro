@@ -27,8 +27,10 @@ export function useIsCompact(): boolean {
 
 export function useInstantMotion(): boolean {
   const paused = useFramesPaused();
-  const [reduced, setReduced] = useState(() =>
-    typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
+  const [reduced, setReduced] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
   );
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;

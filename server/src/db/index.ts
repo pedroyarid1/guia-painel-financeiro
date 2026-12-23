@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import Database from 'better-sqlite3';
 import type { Database as SqliteDb } from 'better-sqlite3';
+import Database from 'better-sqlite3';
 import { type CustomCategoryInput, flatCategories, parseCustomCategories } from '../domain/categories.ts';
 import { MIGRATIONS } from './migrations.ts';
 
@@ -88,14 +88,15 @@ export function openDatabase(
   migrate(db);
 
   const custom =
-    options.customCategories ??
-    (isMemory ? [] : loadCustomCategoriesFile(path.dirname(dbPath)).categories);
+    options.customCategories ?? (isMemory ? [] : loadCustomCategoriesFile(path.dirname(dbPath)).categories);
   seedCategories(db, custom);
   return db;
 }
 
 export function getSetting(db: SqliteDb, key: string): string | null {
-  const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key) as { value: string } | undefined;
+  const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key) as
+    | { value: string }
+    | undefined;
   return row?.value ?? null;
 }
 
@@ -106,7 +107,7 @@ export function setSetting(db: SqliteDb, key: string, value: string): void {
 }
 
 export function markInterruptedSyncs(db: SqliteDb): void {
-  db.prepare(
-    `UPDATE sync_log SET status = 'interrupted', finished_at = ? WHERE status = 'running'`,
-  ).run(new Date().toISOString());
+  db.prepare(`UPDATE sync_log SET status = 'interrupted', finished_at = ? WHERE status = 'running'`).run(
+    new Date().toISOString(),
+  );
 }

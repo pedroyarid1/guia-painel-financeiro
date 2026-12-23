@@ -55,7 +55,8 @@ const webDist = path.resolve('dist/web');
 if (fs.existsSync(webDist)) {
   app.use('/*', serveStatic({ root: './dist/web' }));
   app.get('*', (c) => {
-    if (c.req.path.startsWith('/api/')) return c.json({ error: 'NOT_FOUND', message: 'Rota não encontrada.' }, 404);
+    if (c.req.path.startsWith('/api/'))
+      return c.json({ error: 'NOT_FOUND', message: 'Rota não encontrada.' }, 404);
     const html = fs.readFileSync(path.join(webDist, 'index.html'), 'utf8');
     return c.html(html);
   });

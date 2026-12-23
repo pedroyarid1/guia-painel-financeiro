@@ -5,7 +5,10 @@ import { addDays, addMonths, cutoffDate, diffDays, monthSequence } from './dates
 import { median, normalizeText } from './money.ts';
 import type { CategoryRecord, TxRecord } from './types.ts';
 
-export function monthKeyForBasis(tx: Pick<TxRecord, 'statementMonth' | 'date'>, basis: SpendingBasis): string {
+export function monthKeyForBasis(
+  tx: Pick<TxRecord, 'statementMonth' | 'date'>,
+  basis: SpendingBasis,
+): string {
   return basis === 'purchase' ? tx.date.slice(0, 7) : tx.statementMonth;
 }
 

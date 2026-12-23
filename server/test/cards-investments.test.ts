@@ -78,9 +78,33 @@ function tx(over: Partial<TxRecord>): TxRecord {
 describe('cards and investments domain', () => {
   it('estimates cycle when balanceCloseDate is null', () => {
     const bills: BillRecord[] = [
-      { billId: 'b1', accountId: 'c1', closingDate: '2026-08-03', dueDate: '2026-08-10', totalCents: 100000, minimumCents: null, financeChargesCents: 0 },
-      { billId: 'b2', accountId: 'c1', closingDate: '2026-09-03', dueDate: '2026-09-10', totalCents: 120000, minimumCents: null, financeChargesCents: 0 },
-      { billId: 'b3', accountId: 'c1', closingDate: '2026-10-03', dueDate: '2026-10-10', totalCents: 110000, minimumCents: null, financeChargesCents: 0 },
+      {
+        billId: 'b1',
+        accountId: 'c1',
+        closingDate: '2026-08-03',
+        dueDate: '2026-08-10',
+        totalCents: 100000,
+        minimumCents: null,
+        financeChargesCents: 0,
+      },
+      {
+        billId: 'b2',
+        accountId: 'c1',
+        closingDate: '2026-09-03',
+        dueDate: '2026-09-10',
+        totalCents: 120000,
+        minimumCents: null,
+        financeChargesCents: 0,
+      },
+      {
+        billId: 'b3',
+        accountId: 'c1',
+        closingDate: '2026-10-03',
+        dueDate: '2026-10-10',
+        totalCents: 110000,
+        minimumCents: null,
+        financeChargesCents: 0,
+      },
     ];
     const cycle = cycleFromBills('2026-10-20', bills);
     expect(cycle.estimated).toBe(true);
@@ -166,7 +190,13 @@ describe('cards and investments domain', () => {
     const snaps = [
       { investmentId: 'a', date: '2026-11-01', balanceCents: 100000, amountCents: 100000, quantity: null },
       { investmentId: 'a', date: '2026-11-04', balanceCents: 100300, amountCents: 100300, quantity: null },
-      { investmentId: 'new-broker', date: '2026-11-04', balanceCents: 50000, amountCents: 50000, quantity: null },
+      {
+        investmentId: 'new-broker',
+        date: '2026-11-04',
+        balanceCents: 50000,
+        amountCents: 50000,
+        quantity: null,
+      },
     ];
     const benches = [
       { series: 'cdi', date: '2026-11-02', value: 0.1 },
