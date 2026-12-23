@@ -1,0 +1,88 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { serve } from '@hono/node-server';
+import { serveStatic } from '@hono/node-server/serve-static';
+import { createApp } from './api/app.ts';
+import { loadConfig, loadEnvIfPresent } from './config.ts';
+import { getSetting, markInterruptedSyncs, openDatabase } from './db/index.ts';
+import { todayBrasilia } from './domain/dates.ts';
+import { seedMockManualInvestments } from './services/manual-investments.ts';
+import { MockDataSource } from './sources/mock.ts';
+import { PluggyDataSource } from './sources/pluggy.ts';
+import { recomputeLocal, runSync } from './sync/sync.ts';
+
+loadEnvIfPresent();
+const config = loadConfig();
+
+if (config.bindHost !== '127.0.0.1' && config.bindHost !== 'localhost' && config.appAccessToken.length < 24) {
+  console.error(
+    'Erro de segurança: BIND_HOST diferente de 127.0.0.1 exige APP_ACCESS_TOKEN com pelo menos 24 caracteres no .env.',
+  );
+  process.exit(1);
+}
+
+const db = openDatabase(config.dbPath);
+markInterruptedSyncs(db);
+
+const source =
+  config.dataSource === 'pluggy'
+    ? new PluggyDataSource(config.pluggyClientId, config.pluggyClientSecret, config.pluggyItemIds)
+    : new MockDataSource();
+
+const lastSync = getSetting(db, 'last_sync_at');
+const needsBootSync = !lastSync || Date.now() - Date.parse(lastSync) > 6 * 3_600_000;
+
+if (needsBootSync) {
+  await runSync(db, source, {
+    trigger: 'boot',
+    today: todayBrasilia(),
+    thresholds: config.thresholds,
+    authorizedAt: config.pluggyAuthorizedAt,
+    dataDir: config.dataDir,
+  });
+  if (config.dataSource === 'mock') {
+    await seedMockManualInvestments(db, todayBrasilia());
+    recomputeLocal(db, todayBrasilia(), config.thresholds, config.dataDir);
+  }
+} else {
+  recomputeLocal(db, todayBrasilia(), config.thresholds, config.dataDir);
+}
+
+const app = createApp({ db, source, config });
+
+// Serve built SPA assets if dist/web exists
+const webDist = path.resolve('dist/web');
+if (fs.existsSync(webDist)) {
+  app.use('/*', serveStatic({ root: './dist/web' }));
+  app.get('*', (c) => {
+    if (c.req.path.startsWith('/api/')) return c.json({ error: 'NOT_FOUND', message: 'Rota não encontrada.' }, 404);
+    const html = fs.readFileSync(path.join(webDist, 'index.html'), 'utf8');
+    return c.html(html);
+  });
+}
+
+if (config.syncIntervalHours > 0) {
+  const intervalMs = config.syncIntervalHours * 3_600_000;
+  setInterval(() => {
+    void runSync(db, source, {
+      trigger: 'schedule',
+      today: todayBrasilia(),
+      thresholds: config.thresholds,
+      authorizedAt: config.pluggyAuthorizedAt,
+      dataDir: config.dataDir,
+    });
+  }, intervalMs).unref();
+}
+
+serve(
+  {
+    fetch: app.fetch,
+    hostname: config.bindHost,
+    port: config.port,
+  },
+  (info) => {
+    console.log(
+      `Painel Financeiro rodando em http://${config.bindHost}:${info.port} (fonte: ${config.dataSource}, pagamentos: ${config.paymentProvider})`,
+    );
+  },
+);
