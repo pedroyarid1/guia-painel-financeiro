@@ -88,7 +88,7 @@ export interface AppDeps {
     | 'paymentProvider'
     | 'paymentDailyLimitCents'
     | 'thresholds'
-  >;
+  > & { pluggyPaymentsSandbox?: boolean };
   paymentProvider?: PaymentProvider;
   today?: string;
 }
@@ -170,7 +170,9 @@ export function createApp(deps: AppDeps): Hono {
   const paymentProvider: PaymentProvider =
     deps.paymentProvider ??
     (config.paymentProvider === 'pluggy'
-      ? new PluggyPaymentProvider(config.pluggyClientId, config.pluggyClientSecret)
+      ? new PluggyPaymentProvider(config.pluggyClientId, config.pluggyClientSecret, {
+          isSandbox: Boolean(config.pluggyPaymentsSandbox),
+        })
       : new MockPaymentProvider());
 
   const app = new Hono();

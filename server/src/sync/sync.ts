@@ -40,6 +40,12 @@ export function isSyncRunning(): boolean {
   return activeSync;
 }
 
+function asIsoString(value: unknown): string | null {
+  if (!value) return null;
+  if (value instanceof Date) return Number.isFinite(value.getTime()) ? value.toISOString() : null;
+  return typeof value === 'string' ? value : null;
+}
+
 export function refreshMarketDataSingleFlight(
   db: SqliteDb,
   today: string,
@@ -426,8 +432,9 @@ export async function runSync(
           bundle.investments.map((i) => i.issuer),
         );
 
+        const rawConsent = asIsoString(bundle.item.consentExpiresAt);
         const consentExpiresAt =
-          bundle.item.consentExpiresAt ?? (options.authorizedAt ? addDays(options.authorizedAt, 365) : null);
+          rawConsent ?? (options.authorizedAt ? addDays(options.authorizedAt, 365) : null);
 
         let alert: string | null = null;
         let alertKind: string | null = null;
@@ -472,7 +479,7 @@ export async function runSync(
           status: bundle.item.status ?? null,
           executionStatus: bundle.item.executionStatus ?? null,
           statusDetailJson: bundle.item.statusDetail ? JSON.stringify(bundle.item.statusDetail) : null,
-          sourceUpdatedAt: bundle.item.lastUpdatedAt ?? null,
+          sourceUpdatedAt: asIsoString(bundle.item.lastUpdatedAt),
           consentExpiresAt,
           lastSyncAt: startedAt,
           alert,
@@ -566,7 +573,7 @@ export async function runSync(
           upsertBill.run(mapBillRow(bill));
         }
 
-        // Investments with empty_read guard
+        // Investments with investmentsSkipped & empty_read guards
         const prevInvCount = (
           db
             .prepare('SELECT COUNT(*) AS cnt FROM investments WHERE item_id = ? AND is_removed = 0')
@@ -574,7 +581,11 @@ export async function runSync(
             cnt: number;
           }
         ).cnt;
-        if (bundle.investments.length === 0 && prevInvCount > 0) {
+        if (bundle.investmentsSkipped) {
+          warnings.push(
+            `${institution}: leitura de investimentos indisponível nesta instituição. Dados locais preservados.`,
+          );
+        } else if (bundle.investments.length === 0 && prevInvCount > 0) {
           const kind = consentExpired ? 'auth_expired' : 'empty_read';
           const msg = consentExpired
             ? 'Autorização expirada: investimentos vieram vazios. Dados locais preservados.'

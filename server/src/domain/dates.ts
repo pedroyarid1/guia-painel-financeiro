@@ -6,10 +6,14 @@ const BRT_OFFSET_MS = 3 * 3_600_000;
  * to the previous day (e.g. bill dueDate/closingDate/issueDate).
  */
 export function toCalendarDate(input: string | Date): string {
-  if (typeof input === 'string') {
-    if (/^\d{4}-\d{2}-\d{2}$/.test(input)) return input;
-    if (/^\d{4}-\d{2}-\d{2}T00:00:00(?:\.000)?Z$/.test(input)) return input.slice(0, 10);
+  if (input instanceof Date) {
+    if (!Number.isFinite(input.getTime())) return '1970-01-01';
+    const iso = input.toISOString();
+    if (iso.endsWith('T00:00:00.000Z')) return iso.slice(0, 10);
+    return toBrasiliaDate(input);
   }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(input)) return input;
+  if (/^\d{4}-\d{2}-\d{2}T00:00:00(?:\.000)?Z$/.test(input)) return input.slice(0, 10);
   return toBrasiliaDate(input);
 }
 

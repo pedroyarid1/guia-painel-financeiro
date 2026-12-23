@@ -15,6 +15,7 @@ export interface AppConfig {
   pluggyItemIds: string[];
   pluggyAuthorizedAt: string | null;
   paymentProvider: PaymentProviderKind;
+  pluggyPaymentsSandbox: boolean;
   paymentDailyLimitCents: number;
   thresholds: InsightThresholds;
 }
@@ -39,6 +40,7 @@ export function loadConfig(): AppConfig {
   const appAccessToken = (process.env.APP_ACCESS_TOKEN || '').trim();
   const syncIntervalHours = Math.max(0, Number(process.env.SYNC_INTERVAL_HOURS || 0) || 0);
   const paymentProvider: PaymentProviderKind = process.env.PAYMENT_PROVIDER === 'pluggy' ? 'pluggy' : 'mock';
+  const pluggyPaymentsSandbox = process.env.PLUGGY_PAYMENTS_SANDBOX === 'true';
   const paymentDailyLimitCents = Math.max(
     10000,
     Number(process.env.PAYMENT_DAILY_LIMIT_CENTS || 500000) || 500000,
@@ -65,6 +67,7 @@ export function loadConfig(): AppConfig {
     pluggyItemIds,
     pluggyAuthorizedAt,
     paymentProvider,
+    pluggyPaymentsSandbox,
     paymentDailyLimitCents,
     thresholds: loadInsightThresholds(),
   };

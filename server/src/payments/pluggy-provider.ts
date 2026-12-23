@@ -1,94 +1,155 @@
+import { PluggyClient } from 'pluggy-sdk';
 import type { PaymentStatus } from '../../../shared/types.ts';
 import type { PaymentProvider, ProviderStatusResult, StartAuthInput, StartAuthResult } from './types.ts';
 
-function mapPluggyStatus(raw: string | undefined): PaymentStatus {
+export interface PluggyPaymentsClientLike {
+  createPixQrPaymentRequest(payload: {
+    pixQrCode: string;
+    isSandbox?: boolean;
+  }): Promise<{ id: string; paymentUrl?: string; status?: string }>;
+  createPaymentRecipient(payload: { pixKey: string }): Promise<{ id: string }>;
+  createPaymentRequest(payload: {
+    amount: number;
+    description?: string;
+    recipientId?: string;
+    clientPaymentId?: string;
+    isSandbox: boolean;
+  }): Promise<{ id: string; paymentUrl?: string; status?: string }>;
+  fetchPaymentRequest(id: string): Promise<{ status?: string }>;
+  deletePaymentRequest(id: string): Promise<void>;
+}
+
+export interface PluggyPaymentProviderOptions {
+  isSandbox?: boolean;
+  paymentsClient?: PluggyPaymentsClientLike;
+}
+
+export function mapPluggyStatus(raw: string | undefined): PaymentStatus {
   const s = (raw ?? '').toUpperCase();
   if (s === 'COMPLETED' || s === 'SETTLED') return 'completed';
-  if (s === 'AUTHORIZED' || s === 'SCHEDULED' || s === 'IN_PROGRESS') return 'authorized';
-  if (s === 'ERROR' || s === 'FAILED' || s === 'REJECTED') return 'rejected';
+  if (s === 'AUTHORIZED' || s === 'SCHEDULED') return 'authorized';
+  if (s === 'ERROR' || s === 'FAILED' || s === 'REJECTED' || s === 'REFUND_ERROR') return 'rejected';
   if (s === 'EXPIRED') return 'expired';
-  if (s === 'CANCELLED' || s === 'CANCELED') return 'canceled';
+  if (s === 'CANCELED' || s === 'CANCELLED' || s === 'REFUNDED' || s === 'REFUND_IN_PROGRESS') {
+    return 'canceled';
+  }
+  if (s === 'CREATED' || s === 'IN_PROGRESS' || s === 'WAITING_PAYER_AUTHORIZATION') {
+    return 'awaiting_bank_auth';
+  }
   return 'awaiting_bank_auth';
+}
+
+function wrapPluggyPaymentError(err: unknown): Error {
+  const rawMessage = err instanceof Error ? err.message : String(err);
+  const statusCode =
+    typeof err === 'object' && err !== null && 'response' in err
+      ? Number((err as { response?: { statusCode?: number } }).response?.statusCode)
+      : NaN;
+  const isForbidden = statusCode === 403 || /\b403\b|forbidden|not enabled|not allowed/i.test(rawMessage);
+  if (isForbidden) {
+    return new Error(
+      'Pluggy Payments (Open Finance ITP) não está habilitado nesta conta Pluggy (HTTP 403). Ative o produto na sua conta Pluggy ou continue usando o Pix Copia e Cola / QR Code local gratuito.',
+    );
+  }
+  const detail = rawMessage.slice(0, 200);
+  if (Number.isFinite(statusCode)) {
+    return new Error(`Pluggy Payments retornou erro (HTTP ${statusCode}): ${detail}`);
+  }
+  return new Error(`Falha na comunicação com Pluggy Payments: ${detail}`);
 }
 
 export class PluggyPaymentProvider implements PaymentProvider {
   readonly kind = 'pluggy' as const;
   private clientId: string;
   private clientSecret: string;
-  private baseUrl: string;
-  private cachedToken: { token: string; expiresAt: number } | null = null;
+  private isSandbox: boolean;
+  private paymentsClient: PluggyPaymentsClientLike | null;
 
-  constructor(clientId: string, clientSecret: string, baseUrl = 'https://api.pluggy.ai') {
+  constructor(clientId: string, clientSecret: string, options: PluggyPaymentProviderOptions = {}) {
     this.clientId = clientId;
     this.clientSecret = clientSecret;
-    this.baseUrl = baseUrl;
+    this.isSandbox = Boolean(options.isSandbox);
+    this.paymentsClient = options.paymentsClient ?? null;
   }
 
-  private async getApiKey(): Promise<string> {
-    if (this.cachedToken && Date.now() < this.cachedToken.expiresAt) {
-      return this.cachedToken.token;
-    }
+  private getPaymentsClient(): PluggyPaymentsClientLike {
+    if (this.paymentsClient) return this.paymentsClient;
     if (!this.clientId || !this.clientSecret) {
       throw new Error('Credenciais PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET não configuradas.');
     }
-    const res = await fetch(`${this.baseUrl}/auth`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ clientId: this.clientId, clientSecret: this.clientSecret }),
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!res.ok) throw new Error(`Falha ao autenticar na Pluggy Payments (HTTP ${res.status}).`);
-    const data = (await res.json()) as { apiKey: string };
-    this.cachedToken = { token: data.apiKey, expiresAt: Date.now() + 90 * 60_000 };
-    return data.apiKey;
+    const client = new PluggyClient({ clientId: this.clientId, clientSecret: this.clientSecret });
+    this.paymentsClient = client.payments as unknown as PluggyPaymentsClientLike;
+    return this.paymentsClient;
   }
 
   async startAuthorization(input: StartAuthInput): Promise<StartAuthResult> {
-    const apiKey = await this.getApiKey();
-    const res = await fetch(`${this.baseUrl}/payments/requests`, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'X-API-KEY': apiKey,
-        'Idempotency-Key': input.idempotencyKey,
-      },
-      body: JSON.stringify({
-        amount: input.amountCents / 100,
-        description: input.description,
-        clientPaymentId: input.paymentId,
-        pixQrCode: input.brcodePayload ?? undefined,
-      }),
-      signal: AbortSignal.timeout(15000),
-    });
-    if (!res.ok) {
-      const txt = await res.text().catch(() => '');
-      throw new Error(`Pluggy Payments recusou a solicitação (HTTP ${res.status}): ${txt.slice(0, 160)}`);
+    const payments = this.getPaymentsClient();
+    try {
+      if (input.kind === 'brcode' || (input.kind === 'bill' && input.brcodePayload)) {
+        if (!input.brcodePayload) {
+          throw new Error('Pluggy Payments exige uma chave Pix ou código Pix Copia e Cola (BR Code).');
+        }
+        const req = await payments.createPixQrPaymentRequest({
+          pixQrCode: input.brcodePayload,
+          isSandbox: this.isSandbox,
+        });
+        return {
+          externalId: req.id,
+          status: mapPluggyStatus(req.status),
+          authUrl: req.paymentUrl ?? '',
+        };
+      }
+
+      if (input.kind === 'pix_key') {
+        if (!input.recipientKey) {
+          throw new Error('Pluggy Payments exige uma chave Pix ou código Pix Copia e Cola (BR Code).');
+        }
+        const recipient = await payments.createPaymentRecipient({ pixKey: input.recipientKey });
+        const req = await payments.createPaymentRequest({
+          amount: Number((input.amountCents / 100).toFixed(2)),
+          description: input.description,
+          recipientId: recipient.id,
+          clientPaymentId: input.paymentId,
+          isSandbox: this.isSandbox,
+        });
+        return {
+          externalId: req.id,
+          status: mapPluggyStatus(req.status),
+          authUrl: req.paymentUrl ?? '',
+        };
+      }
+
+      throw new Error('Pluggy Payments exige uma chave Pix ou código Pix Copia e Cola (BR Code).');
+    } catch (err) {
+      if (
+        err instanceof Error &&
+        err.message.startsWith('Pluggy Payments exige uma chave Pix ou código Pix Copia e Cola')
+      ) {
+        throw err;
+      }
+      throw wrapPluggyPaymentError(err);
     }
-    const data = (await res.json()) as { id: string; paymentUrl?: string; status?: string };
-    return {
-      externalId: data.id,
-      status: mapPluggyStatus(data.status),
-      authUrl: data.paymentUrl ?? '',
-    };
   }
 
   async fetchStatus(externalId: string): Promise<ProviderStatusResult> {
-    const apiKey = await this.getApiKey();
-    const res = await fetch(`${this.baseUrl}/payments/requests/${encodeURIComponent(externalId)}`, {
-      headers: { 'X-API-KEY': apiKey },
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!res.ok) throw new Error(`Falha ao consultar pagamento na Pluggy (HTTP ${res.status}).`);
-    const data = (await res.json()) as { status?: string; errorMessage?: string };
-    return { status: mapPluggyStatus(data.status), errorMessage: data.errorMessage ?? null };
+    const payments = this.getPaymentsClient();
+    try {
+      const req = await payments.fetchPaymentRequest(externalId);
+      const rawStatus = (req.status ?? '').toUpperCase();
+      return {
+        status: mapPluggyStatus(req.status),
+        errorMessage:
+          rawStatus === 'ERROR' || rawStatus === 'REFUND_ERROR'
+            ? 'Pagamento recusado ou com erro na instituição.'
+            : null,
+      };
+    } catch (err) {
+      throw wrapPluggyPaymentError(err);
+    }
   }
 
   async cancel(externalId: string): Promise<void> {
-    const apiKey = await this.getApiKey();
-    await fetch(`${this.baseUrl}/payments/requests/${encodeURIComponent(externalId)}`, {
-      method: 'DELETE',
-      headers: { 'X-API-KEY': apiKey },
-      signal: AbortSignal.timeout(10000),
-    }).catch(() => {});
+    const payments = this.getPaymentsClient();
+    await payments.deletePaymentRequest(externalId).catch(() => {});
   }
 }

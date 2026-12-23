@@ -21,6 +21,16 @@ if (config.bindHost !== '127.0.0.1' && config.bindHost !== 'localhost' && config
   process.exit(1);
 }
 
+if (
+  config.dataSource === 'pluggy' &&
+  (!config.pluggyClientId || !config.pluggyClientSecret || config.pluggyItemIds.length === 0)
+) {
+  console.error(
+    'Configuração Pluggy incompleta: preencha PLUGGY_CLIENT_ID, PLUGGY_CLIENT_SECRET e PLUGGY_ITEM_IDS no .env (copie de .env.example e siga docs/02-pluggy-na-pratica.md).',
+  );
+  process.exit(1);
+}
+
 const db = openDatabase(config.dbPath);
 markInterruptedSyncs(db);
 

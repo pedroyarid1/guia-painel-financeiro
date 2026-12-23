@@ -15,6 +15,12 @@ function safeCurrency(raw: string | null | undefined): CurrencyCode {
   return 'BRL';
 }
 
+function asIsoString(value: string | Date | null | undefined): string | null {
+  if (!value) return null;
+  if (value instanceof Date) return Number.isFinite(value.getTime()) ? value.toISOString() : null;
+  return value;
+}
+
 export function mapAccountRow(raw: SourceAccountLike, institution: string, syncAt: string) {
   return {
     accountId: raw.id,
@@ -48,12 +54,20 @@ export function mapAccountRow(raw: SourceAccountLike, institution: string, syncA
 
 export function mapTransactionInput(raw: SourceTransactionLike) {
   const originalCents = toCents(raw.amount);
-  const spendCents = normalizeSpend(raw.type, originalCents);
+  const useAccountCurrency =
+    Boolean(raw.currencyCode) &&
+    raw.currencyCode !== 'BRL' &&
+    typeof raw.amountInAccountCurrency === 'number' &&
+    Number.isFinite(raw.amountInAccountCurrency);
+  const spendCents = normalizeSpend(
+    raw.type,
+    useAccountCurrency ? toCents(raw.amountInAccountCurrency as number) : originalCents,
+  );
   const counterpart =
     raw.type === 'DEBIT'
       ? (raw.paymentData?.receiver ?? null)
       : (raw.paymentData?.payer ?? raw.paymentData?.receiver ?? null);
-  const forecastRaw = raw.creditCardMetadata?.billForecastDate;
+  const forecastRaw = asIsoString(raw.creditCardMetadata?.billForecastDate);
   const forecastMonth = forecastRaw && /^\d{4}-\d{2}/.test(forecastRaw) ? forecastRaw.slice(0, 7) : null;
 
   return {
@@ -61,7 +75,7 @@ export function mapTransactionInput(raw: SourceTransactionLike) {
     providerId: raw.providerId ?? null,
     accountId: raw.accountId,
     date: toCalendarDate(raw.date),
-    timestamp: raw.date,
+    timestamp: asIsoString(raw.date) ?? '',
     description: raw.description || raw.descriptionRaw || 'Transação',
     descriptionRaw: raw.descriptionRaw ?? null,
     amountOriginalCents: originalCents,

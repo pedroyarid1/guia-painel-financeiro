@@ -38,6 +38,7 @@ export interface SourceTransactionLike {
   description: string;
   descriptionRaw?: string | null;
   amount: number;
+  amountInAccountCurrency?: number | null;
   currencyCode?: string | null;
   type: 'DEBIT' | 'CREDIT';
   status?: string | null;
@@ -116,6 +117,7 @@ export interface ItemBundle {
   transactionsByAccount: Map<string, SourceTransactionLike[]>;
   investments: SourceInvestmentLike[];
   investmentTxsById: Map<string, SourceInvestmentTxLike[]>;
+  investmentsSkipped?: boolean;
 }
 
 export interface DataSource {
