@@ -5,5 +5,10 @@ export default defineConfig({
     include: ['server/test/**/*.test.ts', 'web/src/**/*.test.ts'],
     environment: 'node',
     testTimeout: 15000,
+    server: {
+      deps: {
+        inline: ['@material/material-color-utilities'],
+      },
+    },
   },
 });

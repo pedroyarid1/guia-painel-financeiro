@@ -1,0 +1,13 @@
+{
+  "name": "Painel Financeiro Pessoal",
+  "short_name": "Painel Fin.",
+  "description": "Controle financeiro pessoal local com Open Finance, investimentos e pagamentos Pix.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAFAFF",
+  "theme_color": "#4F46E5",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
