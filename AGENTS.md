@@ -51,6 +51,7 @@ Se o usuário trocar de agente de IA no meio da construção (ou quando o limite
 
 ## 4. Estado atual
 
+- **2026-12-22 (Fase 1 concluída)**: Fundação, 10 migrações SQLite, `server/src/domain/` 100% isomórfico (incluindo Pix BR Code EMVCo/CRC16), fontes `mock` e `pluggy` v2, motor de sync com reconciliação `PENDING→POSTED` e `empty_read`, scripts (`dev`, `backup`, `doctor`, `cli-sync`) e 5 suítes de testes (18/18 verdes).
 - **2026-12-22**: Blueprint revisado e endurecido (segurança local/LAN, migrações 9 e 10, correções contábeis de data civil/forecast/TWR/FGC, pagamentos com autorização bancária e arquitetura Android local em `docs/08`).
 
 ## 5. Decisões do projeto

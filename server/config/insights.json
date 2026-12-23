@@ -1,0 +1,14 @@
+{
+  "spendingOutlier": { "ratio": 1.3, "minDifferenceCents": 10000, "minAmountCents": 30000, "minPace": 0.2, "months": 6 },
+  "duplicateCharge": { "maxDays": 3, "lookbackDays": 35 },
+  "subscriptionChange": { "increasePct": 5 },
+  "idleCash": { "multiple": 1.5, "days": 30, "months": 6 },
+  "issuerConcentration": { "maxShare": 0.25, "fgcLimitCents": 25000000 },
+  "maturitySoon": { "days": 30 },
+  "billAboveNormal": { "ratio": 1.2, "months": 6 },
+  "reviewPending": { "minCount": 1 },
+  "authorizationExpiring": { "warnDays": 30 },
+  "accountStale": { "days": 3 },
+  "weeklySummary": { "weekday": 1 },
+  "manualStale": { "days": 30 }
+}
