@@ -51,6 +51,7 @@ Se o usuário trocar de agente de IA no meio da construção (ou quando o limite
 
 ## 4. Estado atual
 
+- **2026-12-22 (Fase 4 concluída)**: Cliente REST com cache SWR + `AbortController`, estado global, atalhos (`Alt+H`, `[`, `]`, `/`, `r`), todas as 8 telas lazy-loaded (incluindo Pagamentos com BR Code Pix EMVCo + autorização simulada/ITP e card Android/LAN), gate de pareamento `?pairToken=` e 18 suítes de testes.
 - **2026-12-22 (Fase 3 concluída)**: Design System Material 3 Expressive (`color.ts` + `tokens.css` gerado via `@material/material-color-utilities` + Vite SSR), molas/vigia de quadros, componentes base/financeiros/gráficos Recharts, `<QrCode>` (`uqr`), PWA (`manifest.webmanifest`, `sw.js`), bridge Android (`native/android.ts`), galeria `/design` e testes WCAG/tokens/format/gestures (14 suítes verdes).
 - **2026-12-22 (Fase 2 concluída)**: Todos os serviços, investimentos manuais, pagamentos idempotentes com trilha de auditoria, middleware de segurança `Host`/`Origin`/LAN (`APP_ACCESS_TOKEN`), todas as rotas REST (`/api/*`) e 10 suítes de testes (26/26 verdes, incluindo invariante contábil completa em `bill` e `purchase`).
 - **2026-12-22 (Fase 1 concluída)**: Fundação, 10 migrações SQLite, `server/src/domain/` 100% isomórfico (incluindo Pix BR Code EMVCo/CRC16), fontes `mock` e `pluggy` v2, motor de sync com reconciliação `PENDING→POSTED` e `empty_read`, scripts (`dev`, `backup`, `doctor`, `cli-sync`) e 5 suítes de testes (18/18 verdes).
