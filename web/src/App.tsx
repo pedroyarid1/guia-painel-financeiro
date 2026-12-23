@@ -1,16 +1,56 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { BrowserRouter } from 'react-router';
 import { api } from './api/client.ts';
 import { Button, Card, Text, TextField } from './design/components/index.ts';
 import { startFrameWatchdog } from './design/motion.ts';
-import { PrivacyProvider } from './design/providers/PrivacyProvider.tsx';
+import { PrivacyProvider, usePrivacy } from './design/providers/PrivacyProvider.tsx';
 import { SnackbarProvider } from './design/providers/SnackbarProvider.tsx';
-import { ThemeProvider } from './design/providers/ThemeProvider.tsx';
+import { ThemeProvider, useTheme } from './design/providers/ThemeProvider.tsx';
 import { Layout } from './Layout.tsx';
 import { AppRoutes } from './routes.tsx';
 import { AuthProvider, useAuth } from './state/auth.tsx';
 import { MetaProvider } from './state/meta.tsx';
 import { MonthProvider } from './state/month.tsx';
+
+function PreferencesSync() {
+  const { user, preferences, prefsLoaded, savePreferences } = useAuth();
+  const { preference, setPreference } = useTheme();
+  const { hidden, setHidden } = usePrivacy();
+  const lastAppliedRef = useRef<string | null>(null);
+  const skipNextPushRef = useRef(false);
+
+  useEffect(() => {
+    if (!user || !preferences) {
+      lastAppliedRef.current = null;
+      return;
+    }
+    const sig = `${preferences.theme}:${preferences.privacyMode ? '1' : '0'}`;
+    if (lastAppliedRef.current === sig) return;
+    lastAppliedRef.current = sig;
+    if (preferences.theme !== preference || preferences.privacyMode !== hidden) {
+      skipNextPushRef.current = true;
+      setPreference(preferences.theme);
+      setHidden(preferences.privacyMode);
+    }
+  }, [user, preferences, preference, hidden, setPreference, setHidden]);
+
+  useEffect(() => {
+    if (!user || !prefsLoaded) return;
+    if (skipNextPushRef.current) {
+      skipNextPushRef.current = false;
+      return;
+    }
+    if (preferences && preferences.theme === preference && preferences.privacyMode === hidden) {
+      return;
+    }
+    const t = window.setTimeout(() => {
+      void savePreferences({ theme: preference, privacyMode: hidden });
+    }, 400);
+    return () => window.clearTimeout(t);
+  }, [user, prefsLoaded, preferences, preference, hidden, savePreferences]);
+
+  return null;
+}
 
 function AuthGate({ children }: { children: React.ReactNode }) {
   const { loading: authLoading } = useAuth();
@@ -99,6 +139,7 @@ export function App() {
       <PrivacyProvider>
         <SnackbarProvider>
           <AuthProvider>
+            <PreferencesSync />
             <AuthGate>
               <BrowserRouter>
                 <MonthProvider>

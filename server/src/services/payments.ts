@@ -452,8 +452,164 @@ export async function cancelPayment(
     new Date().toISOString(),
     id,
   );
-  recordEvent(db, id, 'user', 'canceled', null);
+  recordEvent(db, id, 'user', 'canceled', { previousStatus: row.status });
   const accNames = new Map(loadAccounts(db, false).map((a) => [a.accountId, friendlyAccountName(a)]));
   const updated = db.prepare('SELECT * FROM payment_intents WHERE id = ?').get(id) as Record<string, any>;
   return mapPaymentDto(db, updated, accNames);
+}
+
+function findMatchingDebitTx(
+  db: SqliteDb,
+  amountCents: number,
+  refDate: string,
+  sourceAccountId: string | null,
+  excludePaymentId: string,
+): string | null {
+  const usedKeys = new Set(
+    (
+      db
+        .prepare(
+          'SELECT linked_tx_local_key FROM payment_intents WHERE linked_tx_local_key IS NOT NULL AND id != ?',
+        )
+        .all(excludePaymentId) as Array<{ linked_tx_local_key: string }>
+    ).map((r) => r.linked_tx_local_key),
+  );
+
+  const candidates = db
+    .prepare(
+      `SELECT local_key, account_id, date
+       FROM transactions
+       WHERE is_removed = 0
+         AND spend_cents = ?
+         AND abs(julianday(date) - julianday(?)) <= 3
+       ORDER BY
+         CASE WHEN account_id = COALESCE(?, '') THEN 0 ELSE 1 END,
+         abs(julianday(date) - julianday(?)) ASC,
+         date DESC
+       LIMIT 10`,
+    )
+    .all(amountCents, refDate, sourceAccountId, refDate) as Array<{
+    local_key: string;
+    account_id: string;
+    date: string;
+  }>;
+
+  for (const c of candidates) {
+    if (!usedKeys.has(c.local_key)) return c.local_key;
+  }
+  return null;
+}
+
+export function markPaymentPaidLocally(db: SqliteDb, id: string, today: string): PaymentIntentDto {
+  const row = db.prepare('SELECT * FROM payment_intents WHERE id = ?').get(id) as
+    | Record<string, any>
+    | undefined;
+  if (!row) throw new HttpError(404, 'NOT_FOUND', 'Pagamento não encontrado.');
+  if (row.status === 'completed') {
+    const accNames = new Map(loadAccounts(db, false).map((a) => [a.accountId, friendlyAccountName(a)]));
+    return mapPaymentDto(db, row, accNames);
+  }
+  if (!['draft', 'awaiting_bank_auth', 'authorized'].includes(row.status)) {
+    throw new HttpError(409, 'INVALID_STATE', 'Este pagamento não pode ser marcado como pago neste estado.');
+  }
+
+  const now = new Date().toISOString();
+  const matchedKey =
+    row.linked_tx_local_key ??
+    findMatchingDebitTx(db, row.amount_cents, today, row.source_account_id ?? null, id);
+
+  db.prepare(
+    `UPDATE payment_intents
+     SET status = 'completed',
+         completed_at = ?,
+         linked_tx_local_key = COALESCE(?, linked_tx_local_key),
+         error_message = NULL,
+         updated_at = ?
+     WHERE id = ?`,
+  ).run(now, matchedKey, now, id);
+  recordEvent(db, id, 'user', 'user_marked_paid', {
+    previousStatus: row.status,
+    linkedTxLocalKey: matchedKey,
+  });
+
+  const accNames = new Map(loadAccounts(db, false).map((a) => [a.accountId, friendlyAccountName(a)]));
+  const updated = db.prepare('SELECT * FROM payment_intents WHERE id = ?').get(id) as Record<string, any>;
+  return mapPaymentDto(db, updated, accNames);
+}
+
+export function reopenPayment(
+  db: SqliteDb,
+  id: string,
+  targetStatus: 'draft' | 'awaiting_bank_auth' = 'draft',
+): PaymentIntentDto {
+  const row = db.prepare('SELECT * FROM payment_intents WHERE id = ?').get(id) as
+    | Record<string, any>
+    | undefined;
+  if (!row) throw new HttpError(404, 'NOT_FOUND', 'Pagamento não encontrado.');
+  if (!['completed', 'canceled'].includes(row.status)) {
+    throw new HttpError(
+      409,
+      'INVALID_STATE',
+      'Apenas pagamentos concluídos manualmente ou cancelados podem ser reabertos.',
+    );
+  }
+  const now = new Date().toISOString();
+  db.prepare(
+    `UPDATE payment_intents
+     SET status = ?,
+         completed_at = NULL,
+         linked_tx_local_key = NULL,
+         updated_at = ?
+     WHERE id = ?`,
+  ).run(targetStatus, now, id);
+  recordEvent(db, id, 'user', 'reopened_undo', { previousStatus: row.status, restoredStatus: targetStatus });
+
+  const accNames = new Map(loadAccounts(db, false).map((a) => [a.accountId, friendlyAccountName(a)]));
+  const updated = db.prepare('SELECT * FROM payment_intents WHERE id = ?').get(id) as Record<string, any>;
+  return mapPaymentDto(db, updated, accNames);
+}
+
+/**
+ * Reconciles unlinked recent payments against synced bank transactions (same amount within ±3 days).
+ * Promotes draft/awaiting_bank_auth intents to completed once the real bank debit lands.
+ */
+export function reconcilePendingPayments(db: SqliteDb): number {
+  const candidates = db
+    .prepare(
+      `SELECT id, status, amount_cents, source_account_id, substr(created_at, 1, 10) AS created_day
+       FROM payment_intents
+       WHERE linked_tx_local_key IS NULL
+         AND status IN ('draft', 'awaiting_bank_auth', 'authorized', 'completed')
+       ORDER BY created_at DESC
+       LIMIT 50`,
+    )
+    .all() as Array<{
+    id: string;
+    status: string;
+    amount_cents: number;
+    source_account_id: string | null;
+    created_day: string;
+  }>;
+
+  let reconciled = 0;
+  const now = new Date().toISOString();
+  for (const p of candidates) {
+    const matchKey = findMatchingDebitTx(db, p.amount_cents, p.created_day, p.source_account_id, p.id);
+    if (!matchKey) continue;
+    const nextStatus = p.status === 'completed' ? 'completed' : 'completed';
+    db.prepare(
+      `UPDATE payment_intents
+       SET status = ?,
+           linked_tx_local_key = ?,
+           completed_at = COALESCE(completed_at, ?),
+           updated_at = ?
+       WHERE id = ?`,
+    ).run(nextStatus, matchKey, now, now, p.id);
+    recordEvent(db, p.id, 'system', 'auto_reconciled_sync', {
+      linkedTxLocalKey: matchKey,
+      previousStatus: p.status,
+    });
+    reconciled += 1;
+  }
+  return reconciled;
 }

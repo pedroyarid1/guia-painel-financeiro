@@ -1,9 +1,11 @@
-import { useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router';
 import type {
   AccountsResponse,
+  BrCodeResponse,
   PaymentIntentDto,
   PaymentKind,
+  PaymentRecipientDto,
   PaymentsResponse,
 } from '../../../../shared/types.ts';
 import { api } from '../../api/client.ts';
@@ -15,6 +17,7 @@ import {
   ChipSet,
   DetailSheet,
   Dialog,
+  IconButton,
   LinearProgress,
   List,
   ListItem,
@@ -28,22 +31,41 @@ import { Money, SectionHeader } from '../../design/finance/index.ts';
 import { formatDate } from '../../design/format.ts';
 import { AsyncContent, Grid, GridItem, Page } from '../../design/page/Page.tsx';
 import { useSnackbar } from '../../design/providers/SnackbarProvider.tsx';
+import { links } from '../../links.ts';
 import { openExternalBankUrl, shareOrCopyText } from '../../native/android.ts';
 import { useMeta } from '../../state/meta.tsx';
+import { isQrCameraSupported, QrScannerModal } from './QrScannerModal.tsx';
 
 const STATUS_LABEL: Record<string, { text: string; tone: string }> = {
-  draft: { text: 'Rascunho', tone: '' },
+  draft: { text: 'Pronto p/ pagar', tone: 'fin-tag--note' },
   awaiting_bank_auth: { text: 'Aguardando banco', tone: 'fin-tag--warn' },
   authorized: { text: 'Autorizado', tone: 'fin-tag--note' },
-  completed: { text: 'Concluído', tone: '' },
+  completed: { text: 'Pago', tone: '' },
   rejected: { text: 'Recusado', tone: 'fin-tag--err' },
   expired: { text: 'Expirado', tone: 'fin-tag--warn' },
   canceled: { text: 'Cancelado', tone: '' },
 };
 
+const EVENT_LABEL: Record<string, string> = {
+  created: 'Pagamento preparado',
+  authorization_started: 'Autorização bancária iniciada',
+  bank_authorized_completed: 'Autorizado e concluído no banco',
+  bank_rejected: 'Recusado na autorização bancária',
+  user_marked_paid: 'Marcado como pago no app do banco',
+  auto_reconciled_sync: 'Conciliado automaticamente com o extrato',
+  reopened_undo: 'Reaberto (Desfazer)',
+  canceled: 'Cancelado pelo usuário',
+  status_completed: 'Confirmado pela instituição',
+  status_authorized: 'Autorizado pela instituição',
+  status_rejected: 'Recusado pela instituição',
+  status_expired: 'Autorização expirada',
+  status_canceled: 'Cancelado pela instituição',
+};
+
 export default function PaymentsPage() {
   const { version, bumpVersion } = useMeta();
   const snack = useSnackbar();
+  const navigate = useNavigate();
   const [params] = useSearchParams();
   const payRes = useApi<PaymentsResponse>('/api/payments', version);
   const accRes = useApi<AccountsResponse>('/api/accounts', version);
@@ -58,11 +80,13 @@ export default function PaymentsPage() {
   const [recipientName, setRecipientName] = useState(params.get('recipientName') || '');
   const [pixKey, setPixKey] = useState('');
   const [brcodeInput, setBrcodeInput] = useState('');
+  const [brcodePreview, setBrcodePreview] = useState<BrCodeResponse | null>(null);
   const [description, setDescription] = useState(params.get('description') || '');
   const [sourceAccountId, setSourceAccountId] = useState('');
   const [confirmDraft, setConfirmDraft] = useState<PaymentIntentDto | null>(null);
   const [selectedPay, setSelectedPay] = useState<PaymentIntentDto | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
 
   // Add recipient modal
   const [recOpen, setRecOpen] = useState(false);
@@ -70,6 +94,42 @@ export default function PaymentsPage() {
   const [recKey, setRecKey] = useState('');
 
   const bankAccounts = (accRes.data?.accounts ?? []).filter((a) => a.kind === 'BANK');
+  const canScanQr = isQrCameraSupported();
+
+  // Live decode pasted or scanned BR Code
+  useEffect(() => {
+    if (kind !== 'brcode') {
+      setBrcodePreview(null);
+      return;
+    }
+    const trimmed = brcodeInput.trim();
+    if (trimmed.length < 20) {
+      setBrcodePreview(null);
+      return;
+    }
+    let cancelled = false;
+    const t = window.setTimeout(() => {
+      api
+        .brcode({ payload: trimmed })
+        .then((res) => {
+          if (cancelled) return;
+          setBrcodePreview(res);
+          if (res.valid) {
+            if (res.merchantName && !recipientName.trim()) setRecipientName(res.merchantName);
+            if (res.amountCents && res.amountCents > 0) {
+              setAmountInput((res.amountCents / 100).toFixed(2).replace('.', ','));
+            }
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setBrcodePreview(null);
+        });
+    }, 250);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(t);
+    };
+  }, [kind, brcodeInput, recipientName]);
 
   function safeUuid(): string {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -101,7 +161,7 @@ export default function PaymentsPage() {
         amountCents: parsedCents,
         description: description.trim() || recipientName.trim() || 'Pagamento Pix',
         sourceAccountId: sourceAccountId || bankAccounts[0]?.accountId || null,
-        recipientName: recipientName.trim() || 'Favorecido Pix',
+        recipientName: recipientName.trim() || brcodePreview?.merchantName || 'Favorecido Pix',
         recipientKey: kind === 'pix_key' ? pixKey.trim() : null,
         brcodePayload: kind === 'brcode' ? brcodeInput.trim() : null,
       });
@@ -136,6 +196,65 @@ export default function PaymentsPage() {
     }
   };
 
+  const markPaid = async (payment: PaymentIntentDto) => {
+    const prevStatus = payment.status === 'awaiting_bank_auth' ? 'awaiting_bank_auth' : 'draft';
+    setSubmitting(true);
+    try {
+      const updated = await api.markPaymentPaid(payment.id);
+      setConfirmDraft(null);
+      setSelectedPay(updated);
+      bumpVersion();
+      snack.showUndo(
+        updated.linkedTxLocalKey
+          ? 'Pagamento marcado como pago e conciliado no extrato!'
+          : 'Marcado como pago. Será conciliado quando o banco sincronizar.',
+        async () => {
+          const reopened = await api.reopenPayment(payment.id, prevStatus);
+          setSelectedPay(reopened);
+          bumpVersion();
+        },
+      );
+    } catch (err) {
+      snack.show(err instanceof Error ? err.message : 'Falha ao marcar como pago.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const refreshStatus = async (payment: PaymentIntentDto) => {
+    setSubmitting(true);
+    try {
+      const updated = await api.refreshPayment(payment.id);
+      setSelectedPay(updated);
+      bumpVersion();
+      snack.show(`Status atualizado: ${STATUS_LABEL[updated.status]?.text ?? updated.status}.`);
+    } catch (err) {
+      snack.show(err instanceof Error ? err.message : 'Falha ao consultar status.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const cancelItem = async (payment: PaymentIntentDto) => {
+    const prevStatus = payment.status === 'awaiting_bank_auth' ? 'awaiting_bank_auth' : 'draft';
+    setSubmitting(true);
+    try {
+      const updated = await api.cancelPayment(payment.id);
+      setConfirmDraft(null);
+      setSelectedPay(updated);
+      bumpVersion();
+      snack.showUndo('Pagamento cancelado.', async () => {
+        const reopened = await api.reopenPayment(payment.id, prevStatus);
+        setSelectedPay(reopened);
+        bumpVersion();
+      });
+    } catch (err) {
+      snack.show(err instanceof Error ? err.message : 'Falha ao cancelar pagamento.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const mockDecide = async (payment: PaymentIntentDto, decision: 'approve' | 'reject') => {
     setSubmitting(true);
     try {
@@ -160,7 +279,7 @@ export default function PaymentsPage() {
       res === 'shared'
         ? 'Código Pix compartilhado.'
         : res === 'copied'
-          ? 'Código Pix copiado para a área de transferência.'
+          ? 'Código Pix copiado! Abra o app do seu banco para pagar.'
           : 'Não foi possível copiar o código.',
     );
   };
@@ -178,14 +297,46 @@ export default function PaymentsPage() {
     }
   };
 
+  const removeRecipient = async (r: PaymentRecipientDto) => {
+    try {
+      await api.deleteRecipient(r.id);
+      bumpVersion();
+      snack.showUndo(`Favorecido "${r.name}" removido.`, async () => {
+        await api.createRecipient({
+          name: r.name,
+          pixKey: r.pixKey,
+          bankName: r.bankName ?? undefined,
+          city: r.city,
+        });
+        bumpVersion();
+      });
+    } catch (err) {
+      snack.show(err instanceof Error ? err.message : 'Falha ao remover favorecido.');
+    }
+  };
+
   return (
     <Page
       title="Pagamentos"
-      subtitle="Pix BR Code EMVCo (gratuito) e iniciação com autorização do banco (Open Finance ITP / Mock)"
+      subtitle="Pix QR Code / Copia e Cola (funciona em todos os bancos) + Open Finance ITP"
       actions={
-        <Button variant="tonal" icon="person_add" onClick={() => setRecOpen(true)}>
-          Novo favorecido
-        </Button>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          {canScanQr && (
+            <Button
+              variant="outlined"
+              icon="qr_code_scanner"
+              onClick={() => {
+                setKind('brcode');
+                setScannerOpen(true);
+              }}
+            >
+              Ler QR
+            </Button>
+          )}
+          <Button variant="tonal" icon="person_add" onClick={() => setRecOpen(true)}>
+            Novo favorecido
+          </Button>
+        </div>
       }
     >
       <AsyncContent data={payRes.data} loading={payRes.loading} error={payRes.error} onRetry={payRes.reload}>
@@ -202,15 +353,16 @@ export default function PaymentsPage() {
                     alignItems: 'center',
                   }}
                 >
-                  <div>
+                  <div style={{ maxWidth: 640 }}>
                     <Text variant="titleSmall" emphasized>
                       {d.provider === 'mock'
-                        ? 'Modo simulado ativo (PAYMENT_PROVIDER=mock)'
-                        : 'Pluggy Payments / Open Finance ITP ativo'}
+                        ? 'Pix QR Code real + Simulador de autorização bancária'
+                        : 'Pix QR Code / Copia e Cola (todos os bancos) + Open Finance ITP'}
                     </Text>
                     <Text variant="bodySmall" color="muted">
-                      Nenhuma senha bancária é armazenada aqui. A autorização ocorre sempre no aplicativo do
-                      banco (ou simulador local).
+                      Gere o QR Code ou Pix Copia e Cola, pague no app do seu banco e marque como pago — o
+                      painel concilia automaticamente com seu extrato ao sincronizar. Se sua conta tiver
+                      iniciação Open Finance (ITP) ativa, também pode autorizar direto pelo banco.
                     </Text>
                   </div>
                   <div style={{ minWidth: 220 }}>
@@ -235,7 +387,10 @@ export default function PaymentsPage() {
 
             <GridItem md={7}>
               <Card variant="elevated" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                <SectionHeader title="Preparar pagamento" subtitle="Confirmação obrigatória em 2 etapas" />
+                <SectionHeader
+                  title="Preparar pagamento"
+                  subtitle="Validação local EMVCo e confirmação em 2 etapas"
+                />
                 <SegmentedButtons
                   ariaLabel="Forma de pagamento"
                   value={kind}
@@ -264,12 +419,32 @@ export default function PaymentsPage() {
                 )}
 
                 {kind === 'brcode' ? (
-                  <TextField
-                    label="Código Pix Copia e Cola (EMVCo)"
-                    value={brcodeInput}
-                    onChange={(e) => setBrcodeInput(e.target.value)}
-                    placeholder="00020126…"
-                  />
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end' }}>
+                      <div style={{ flex: 1 }}>
+                        <TextField
+                          label="Código Pix Copia e Cola (EMVCo)"
+                          value={brcodeInput}
+                          onChange={(e) => setBrcodeInput(e.target.value)}
+                          placeholder="00020126…"
+                        />
+                      </div>
+                      {canScanQr && (
+                        <Button variant="tonal" icon="qr_code_scanner" onClick={() => setScannerOpen(true)}>
+                          Câmera
+                        </Button>
+                      )}
+                    </div>
+                    {brcodePreview && (
+                      <Text variant="bodySmall" color={brcodePreview.valid ? 'positive' : 'error'}>
+                        {brcodePreview.valid
+                          ? `BR Code válido · ${brcodePreview.merchantName || 'Destinatário'}${
+                              brcodePreview.merchantCity ? ` (${brcodePreview.merchantCity})` : ''
+                            }`
+                          : 'Código Pix inválido (falha na verificação CRC16).'}
+                      </Text>
+                    )}
+                  </div>
                 ) : (
                   <>
                     <TextField
@@ -321,71 +496,115 @@ export default function PaymentsPage() {
 
                 <Button
                   variant="filled"
-                  icon="verified_user"
+                  icon="qr_code_2"
                   loading={submitting}
                   onClick={() => void createDraft()}
                 >
-                  Revisar e autorizar no banco
+                  Gerar Pix e revisar
                 </Button>
               </Card>
             </GridItem>
 
             <GridItem md={5}>
-              <Card variant="elevated" style={{ height: '100%' }}>
-                <SectionHeader title="Histórico recente" subtitle="Com trilha de auditoria" />
-                {d.items.length === 0 ? (
-                  <Text variant="bodySmall" color="muted">
-                    Nenhum pagamento iniciado ainda.
-                  </Text>
-                ) : (
-                  <List segmented>
-                    {d.items.map((p) => {
-                      const st = STATUS_LABEL[p.status] ?? { text: p.status, tone: '' };
-                      return (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                <Card variant="elevated">
+                  <SectionHeader title="Histórico recente" subtitle="Com conciliação e auditoria" />
+                  {d.items.length === 0 ? (
+                    <Text variant="bodySmall" color="muted">
+                      Nenhum pagamento preparado ainda.
+                    </Text>
+                  ) : (
+                    <List segmented>
+                      {d.items.map((p) => {
+                        const st = STATUS_LABEL[p.status] ?? { text: p.status, tone: '' };
+                        return (
+                          <ListItem
+                            key={p.id}
+                            title={
+                              <span
+                                style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}
+                              >
+                                <span>{p.recipientName}</span>
+                                <span className={`fin-tag ${st.tone}`}>{st.text}</span>
+                                {p.linkedTxLocalKey && <span className="fin-tag">Conciliado</span>}
+                              </span>
+                            }
+                            subtitle={`${formatDate(p.createdAt, true)} · ${p.description}`}
+                            trailing={
+                              <strong>
+                                <Money cents={p.amountCents} />
+                              </strong>
+                            }
+                            onClick={() => setSelectedPay(p)}
+                          />
+                        );
+                      })}
+                    </List>
+                  )}
+                </Card>
+
+                {d.recipients.length > 0 && (
+                  <Card variant="elevated">
+                    <SectionHeader title="Favorecidos salvos" subtitle="Toque para preencher o Pix" />
+                    <List segmented>
+                      {d.recipients.map((r) => (
                         <ListItem
-                          key={p.id}
-                          title={
-                            <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                              <span>{p.recipientName}</span>
-                              <span className={`fin-tag ${st.tone}`}>{st.text}</span>
-                            </span>
-                          }
-                          subtitle={`${formatDate(p.createdAt, true)} · ${p.description}`}
+                          key={r.id}
+                          title={r.name}
+                          subtitle={`${r.keyType.toUpperCase()} · ${r.pixKey}`}
+                          onClick={() => {
+                            setKind('pix_key');
+                            setRecipientName(r.name);
+                            setPixKey(r.pixKey);
+                          }}
                           trailing={
-                            <strong>
-                              <Money cents={p.amountCents} />
-                            </strong>
+                            <IconButton
+                              size="sm"
+                              icon="delete"
+                              label={`Remover ${r.name}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void removeRecipient(r);
+                              }}
+                            />
                           }
-                          onClick={() => setSelectedPay(p)}
                         />
-                      );
-                    })}
-                  </List>
+                      ))}
+                    </List>
+                  </Card>
                 )}
-              </Card>
+              </div>
             </GridItem>
           </Grid>
         )}
       </AsyncContent>
 
-      {/* Step 2 Confirmation Dialog */}
+      {/* Step 2 Confirmation Dialog: Pix Copy/QR first + optional Bank ITP */}
       <Dialog
         open={Boolean(confirmDraft)}
         onClose={() => setConfirmDraft(null)}
-        title="Confirmar envio para autorização"
+        title="Revisar e pagar"
         actions={
           confirmDraft && (
             <>
               <Button variant="text" onClick={() => setConfirmDraft(null)}>
-                Voltar
+                Fechar
               </Button>
               <Button
-                variant="filled"
+                variant="tonal"
+                icon="check_circle"
+                loading={submitting}
+                onClick={() => void markPaid(confirmDraft)}
+              >
+                Já paguei no banco
+              </Button>
+              <Button
+                variant={confirmDraft.provider === 'mock' ? 'filled' : 'outlined'}
                 icon="lock"
                 loading={submitting}
                 onClick={() => void startAuth(confirmDraft)}
               >
-                Autorizar no banco
+                {confirmDraft.provider === 'mock' ? 'Simular banco' : 'Autorizar (ITP)'}
               </Button>
             </>
           )
@@ -408,26 +627,29 @@ export default function PaymentsPage() {
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
-                  gap: 8,
+                  gap: 10,
                   paddingTop: 8,
                 }}
               >
-                <QrCode value={confirmDraft.brcodePayload} size={170} label="QR Code Pix" />
+                <QrCode value={confirmDraft.brcodePayload} size={185} label="QR Code Pix" />
                 <Button
-                  variant="outlined"
-                  size="sm"
-                  icon="share"
+                  variant="filled"
+                  icon="content_copy"
                   onClick={() => void shareCode(confirmDraft.brcodePayload!)}
                 >
                   Copiar / Compartilhar Pix
                 </Button>
+                <Text variant="bodySmall" color="muted" style={{ textAlign: 'center' }}>
+                  Escaneie o QR ou cole no app do seu banco. Depois clique em{' '}
+                  <strong>Já paguei no banco</strong> (ou aguarde a sincronização conciliar sozinha).
+                </Text>
               </div>
             )}
           </div>
         )}
       </Dialog>
 
-      {/* Payment Detail + Mock Bank Authorization + Audit Trail */}
+      {/* Payment Detail + Actions + Reconciliation Link + Audit Trail */}
       <DetailSheet
         open={Boolean(selectedPay)}
         onClose={() => setSelectedPay(null)}
@@ -443,26 +665,82 @@ export default function PaymentsPage() {
             </Text>
             <Text variant="bodySmall" color="muted">
               {selectedPay.description}
+              {selectedPay.sourceAccountName ? ` · ${selectedPay.sourceAccountName}` : ''}
             </Text>
+
+            {selectedPay.errorMessage && (
+              <Text variant="bodySmall" color="error">
+                {selectedPay.errorMessage}
+              </Text>
+            )}
 
             {selectedPay.brcodePayload && (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
                 <QrCode value={selectedPay.brcodePayload} size={180} label="QR Code Pix" />
                 <Button
-                  variant="tonal"
+                  variant="filled"
                   size="sm"
-                  icon="share"
+                  icon="content_copy"
                   onClick={() => void shareCode(selectedPay.brcodePayload!)}
                 >
-                  Compartilhar / Copiar Pix
+                  Copiar / Compartilhar Pix
                 </Button>
               </div>
             )}
 
-            {selectedPay.status === 'draft' && (
-              <Button variant="filled" icon="lock" onClick={() => void startAuth(selectedPay)}>
-                Iniciar autorização bancária
+            {selectedPay.linkedTxLocalKey && (
+              <Button
+                variant="tonal"
+                icon="receipt_long"
+                onClick={() => {
+                  const txKey = selectedPay.linkedTxLocalKey!;
+                  setSelectedPay(null);
+                  navigate(links.transactions({ key: txKey }));
+                }}
+              >
+                Ver lançamento conciliado no extrato
               </Button>
+            )}
+
+            {['draft', 'awaiting_bank_auth', 'authorized'].includes(selectedPay.status) && (
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <Button
+                  variant="tonal"
+                  icon="check_circle"
+                  loading={submitting}
+                  onClick={() => void markPaid(selectedPay)}
+                >
+                  Já paguei no banco
+                </Button>
+                {selectedPay.status === 'draft' && (
+                  <Button
+                    variant="outlined"
+                    icon="lock"
+                    loading={submitting}
+                    onClick={() => void startAuth(selectedPay)}
+                  >
+                    {selectedPay.provider === 'mock' ? 'Simular autorização' : 'Autorizar via ITP'}
+                  </Button>
+                )}
+                {selectedPay.status === 'awaiting_bank_auth' && selectedPay.provider === 'pluggy' && (
+                  <Button
+                    variant="outlined"
+                    icon="refresh"
+                    loading={submitting}
+                    onClick={() => void refreshStatus(selectedPay)}
+                  >
+                    Atualizar status
+                  </Button>
+                )}
+                <Button
+                  variant="text"
+                  icon="cancel"
+                  loading={submitting}
+                  onClick={() => void cancelItem(selectedPay)}
+                >
+                  Cancelar
+                </Button>
+              </div>
             )}
 
             {selectedPay.status === 'awaiting_bank_auth' && selectedPay.provider === 'mock' && (
@@ -471,8 +749,7 @@ export default function PaymentsPage() {
                   Simulador de autorização do banco
                 </Text>
                 <Text variant="bodySmall" color="muted">
-                  Em produção, esta etapa abre o app do seu banco para biometria. Aqui você simula aprovar ou
-                  recusar.
+                  No modo simulado você pode testar aprovar ou recusar a autorização bancária.
                 </Text>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <Button
@@ -515,7 +792,7 @@ export default function PaymentsPage() {
                 {selectedPay.events.map((ev) => (
                   <ListItem
                     key={ev.id}
-                    title={ev.eventType}
+                    title={EVENT_LABEL[ev.eventType] ?? ev.eventType}
                     subtitle={`${ev.actor} · ${formatDate(ev.createdAt, true)}`}
                   />
                 ))}
@@ -524,6 +801,17 @@ export default function PaymentsPage() {
           </div>
         )}
       </DetailSheet>
+
+      <QrScannerModal
+        open={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        onDetected={(payload) => {
+          setScannerOpen(false);
+          setKind('brcode');
+          setBrcodeInput(payload);
+          snack.show('QR Code Pix lido com sucesso!');
+        }}
+      />
 
       <Dialog
         open={recOpen}

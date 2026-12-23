@@ -50,7 +50,9 @@ import {
   deleteRecipient,
   handleBrCode,
   listPayments,
+  markPaymentPaidLocally,
   refreshPaymentStatus,
+  reopenPayment,
   startPaymentAuthorization,
 } from '../services/payments.ts';
 import { getCashflow, getMonthlySpending, getRecurring, getSpending } from '../services/spending.ts';
@@ -578,6 +580,16 @@ export function createApp(deps: AppDeps): Hono {
   app.post('/api/payments/:id/refresh', async (c) =>
     c.json(await refreshPaymentStatus(db, paymentProvider, c.req.param('id'))),
   );
+  app.post('/api/payments/:id/mark-paid', (c) =>
+    c.json(markPaymentPaidLocally(db, c.req.param('id'), getToday())),
+  );
+  app.post('/api/payments/:id/reopen', async (c) => {
+    const body = await readJson<{ status?: 'draft' | 'awaiting_bank_auth' }>(c).catch(() => ({
+      status: 'draft' as const,
+    }));
+    const target = body.status === 'awaiting_bank_auth' ? 'awaiting_bank_auth' : 'draft';
+    return c.json(reopenPayment(db, c.req.param('id'), target));
+  });
   app.post('/api/payments/:id/cancel', async (c) =>
     c.json(await cancelPayment(db, paymentProvider, c.req.param('id'))),
   );

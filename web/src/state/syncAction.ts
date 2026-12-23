@@ -8,11 +8,13 @@ export function formatSyncMessage(run: SyncRunDto): string {
   if (run.status === 'error') return `Falha ao atualizar: ${run.error ?? 'erro desconhecido'}`;
   const added = run.summary?.added ?? 0;
   const updated = run.summary?.updated ?? 0;
-  if (added === 0 && updated === 0) return 'Tudo atualizado — nenhuma transação nova.';
+  const warnSuffix =
+    run.warnings.length > 0 ? ` (${run.warnings.length} aviso${run.warnings.length === 1 ? '' : 's'})` : '';
+  if (added === 0 && updated === 0) return `Tudo atualizado — nenhuma transação nova.${warnSuffix}`;
   const parts: string[] = [];
   if (added > 0) parts.push(`${added} nova${added === 1 ? '' : 's'}`);
   if (updated > 0) parts.push(`${updated} atualizada${updated === 1 ? '' : 's'}`);
-  return `Sincronização concluída: ${parts.join(', ')}.`;
+  return `Sincronização concluída: ${parts.join(', ')}.${warnSuffix}`;
 }
 
 export function useSyncAction() {

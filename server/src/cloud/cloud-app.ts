@@ -66,6 +66,7 @@ function scopesForMutation(method: string, pathname: string): Set<PersistScope> 
   if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return scopes;
   if (pathname === '/api/sync') {
     scopes.add('sync');
+    scopes.add('payments');
     return scopes;
   }
   if (pathname.startsWith('/api/accounts/')) {

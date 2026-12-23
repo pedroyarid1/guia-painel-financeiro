@@ -20,6 +20,7 @@ import { generateInsights } from '../domain/insights.ts';
 import { friendlyAccountName, inferItemInstitution } from '../domain/institutions.ts';
 import { groupPositions } from '../domain/investments.ts';
 import { normalizeText } from '../domain/money.ts';
+import { reconcilePendingPayments } from '../services/payments.ts';
 import {
   mapAccountRow,
   mapBillRow,
@@ -696,6 +697,7 @@ export async function runSync(
     }
 
     recomputeLocal(db, today, options.thresholds, options.dataDir);
+    reconcilePendingPayments(db);
     setSetting(db, 'last_sync_at', startedAt);
 
     const finishedAt = new Date().toISOString();

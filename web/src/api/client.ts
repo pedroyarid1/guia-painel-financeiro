@@ -245,6 +245,13 @@ export const api = {
     }),
   refreshPayment: (id: string) =>
     request<PaymentIntentDto>(`/api/payments/${encodeURIComponent(id)}/refresh`, { method: 'POST' }),
+  markPaymentPaid: (id: string) =>
+    request<PaymentIntentDto>(`/api/payments/${encodeURIComponent(id)}/mark-paid`, { method: 'POST' }),
+  reopenPayment: (id: string, status: 'draft' | 'awaiting_bank_auth' = 'draft') =>
+    request<PaymentIntentDto>(`/api/payments/${encodeURIComponent(id)}/reopen`, {
+      method: 'POST',
+      body: JSON.stringify({ status }),
+    }),
   cancelPayment: (id: string) =>
     request<PaymentIntentDto>(`/api/payments/${encodeURIComponent(id)}/cancel`, { method: 'POST' }),
   exportCsvUrl: (params: Record<string, string | number | boolean | undefined | null>) =>

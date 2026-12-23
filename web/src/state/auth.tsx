@@ -20,6 +20,7 @@ interface AuthContextValue {
   authError: string | null;
   embeddedFallbackUrl: string | null;
   preferences: UserPreferencesDoc | null;
+  prefsLoaded: boolean;
   signInWithGoogle: () => Promise<User | null>;
   ensureSignedIn: () => Promise<string | null>;
   signOutUser: () => Promise<void>;
@@ -202,6 +203,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       authError,
       embeddedFallbackUrl,
       preferences,
+      prefsLoaded,
       signInWithGoogle,
       ensureSignedIn,
       signOutUser,
@@ -213,6 +215,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       authError,
       embeddedFallbackUrl,
       preferences,
+      prefsLoaded,
       signInWithGoogle,
       ensureSignedIn,
       signOutUser,

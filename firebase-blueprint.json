@@ -13,7 +13,15 @@
         "paymentDailyLimitCents": { "type": "integer", "minimum": 10000, "maximum": 100000000 },
         "updatedAt": { "type": "string", "maxLength": 64 }
       },
-      "required": ["uid", "ownerId", "theme", "privacyMode", "defaultBasis", "paymentDailyLimitCents", "updatedAt"]
+      "required": [
+        "uid",
+        "ownerId",
+        "theme",
+        "privacyMode",
+        "defaultBasis",
+        "paymentDailyLimitCents",
+        "updatedAt"
+      ]
     },
     "PluggyConnection": {
       "title": "Pluggy Passport Connection",
