@@ -81,7 +81,7 @@ function mostVoted(votes: Array<string | null>): string | null {
 }
 
 export function isProxyConnector(connectorName: string | null | undefined): boolean {
-  return /\bmeu ?pluggy\b/i.test(connectorName ?? '');
+  return /\b(meu ?pluggy|pluggy ?passport)\b/i.test(connectorName ?? '');
 }
 
 export function inferItemInstitution(

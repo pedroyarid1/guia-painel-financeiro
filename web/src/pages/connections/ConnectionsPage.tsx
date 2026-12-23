@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type {
   CategoryRuleDto,
   ConnectionsResponse,
   PairingInfoResponse,
+  PluggyConfigStatusDto,
   SyncLogResponse,
 } from '../../../../shared/types.ts';
 import { api } from '../../api/client.ts';
@@ -18,6 +19,7 @@ import {
   SegmentedButtons,
   Switch,
   Text,
+  TextField,
 } from '../../design/components/index.ts';
 import { Money, PrivateText, SectionHeader, SyncStatus } from '../../design/finance/index.ts';
 import { formatRelativeSync } from '../../design/format.ts';
@@ -25,11 +27,13 @@ import { AsyncContent, Grid, GridItem, Page } from '../../design/page/Page.tsx';
 import { usePrivacy } from '../../design/providers/PrivacyProvider.tsx';
 import { useSnackbar } from '../../design/providers/SnackbarProvider.tsx';
 import { type ThemePreference, useTheme } from '../../design/providers/ThemeProvider.tsx';
+import { useAuth } from '../../state/auth.tsx';
 import { useMeta } from '../../state/meta.tsx';
 import { useSyncAction } from '../../state/syncAction.ts';
 
 export default function ConnectionsPage() {
-  const { version, bumpVersion } = useMeta();
+  const { meta, version, bumpVersion } = useMeta();
+  const { user, signInWithGoogle } = useAuth();
   const { syncing, triggerSync } = useSyncAction();
   const { preference, setPreference } = useTheme();
   const { hidden, setHidden } = usePrivacy();
@@ -39,7 +43,67 @@ export default function ConnectionsPage() {
   const rulesRes = useApi<{ rules: CategoryRuleDto[] }>('/api/rules', version);
   const logRes = useApi<SyncLogResponse>('/api/sync/log?limit=10', version);
   const pairRes = useApi<PairingInfoResponse>('/api/auth/pairing', version);
+  const pluggyCfg = useApi<PluggyConfigStatusDto>('/api/pluggy/config', version);
   const [showAutoHidden, setShowAutoHidden] = useState(false);
+
+  const [clientId, setClientId] = useState('');
+  const [clientSecret, setClientSecret] = useState('');
+  const [itemIds, setItemIds] = useState('');
+  const [authorizedAt, setAuthorizedAt] = useState('');
+  const [paymentsSandbox, setPaymentsSandbox] = useState(false);
+  const [savingPluggy, setSavingPluggy] = useState(false);
+
+  useEffect(() => {
+    if (!pluggyCfg.data) return;
+    if (pluggyCfg.data.itemIds.length > 0 && !itemIds) {
+      setItemIds(pluggyCfg.data.itemIds.join(', '));
+    }
+    if (pluggyCfg.data.authorizedAt && !authorizedAt) {
+      setAuthorizedAt(pluggyCfg.data.authorizedAt);
+    }
+    setPaymentsSandbox(pluggyCfg.data.paymentsSandbox);
+  }, [pluggyCfg.data, itemIds, authorizedAt]);
+
+  const handleSavePluggy = async () => {
+    setSavingPluggy(true);
+    try {
+      const res = await api.savePluggyConfig({
+        clientId: clientId.trim(),
+        clientSecret: clientSecret.trim() || undefined,
+        itemIds: itemIds.trim(),
+        authorizedAt: authorizedAt.trim() || undefined,
+        paymentsSandbox,
+      });
+      setClientSecret('');
+      bumpVersion();
+      if (res.sync.error) {
+        snack.show(`Conectado, mas a sincronização teve erro: ${res.sync.error}`);
+      } else {
+        snack.show(`Pluggy Passport conectado! +${res.sync.summary?.added ?? 0} lançamentos sincronizados.`);
+      }
+    } catch (err) {
+      snack.show(err instanceof Error ? err.message : 'Falha ao salvar configuração Pluggy Passport.');
+    } finally {
+      setSavingPluggy(false);
+    }
+  };
+
+  const handleDisconnectPluggy = async () => {
+    setSavingPluggy(true);
+    try {
+      await api.deletePluggyConfig();
+      setClientId('');
+      setClientSecret('');
+      setItemIds('');
+      setAuthorizedAt('');
+      bumpVersion();
+      snack.show('Conexão Pluggy Passport desconectada. Voltando ao modo demonstração.');
+    } catch (err) {
+      snack.show(err instanceof Error ? err.message : 'Falha ao desconectar.');
+    } finally {
+      setSavingPluggy(false);
+    }
+  };
 
   const toggleAccountHidden = async (
     accountId: string,
@@ -68,10 +132,12 @@ export default function ConnectionsPage() {
     });
   };
 
+  const isCloud = Boolean(meta?.cloudMode || pluggyCfg.data?.cloudMode);
+
   return (
     <Page
       title="Conexões e ajustes"
-      subtitle="Saúde das conexões, contas ocultas, regras, aparência e app Android local"
+      subtitle="Pluggy Passport, saúde das conexões, contas ocultas, regras, aparência e app Android"
     >
       <AsyncContent data={conns.data} loading={conns.loading} error={conns.error} onRetry={conns.reload}>
         {(d) => {
@@ -93,8 +159,8 @@ export default function ConnectionsPage() {
                     <div>
                       <Text variant="titleMedium" emphasized>
                         {d.dataSource === 'mock'
-                          ? 'Dados fictícios (demonstração offline)'
-                          : 'Dados reais conectados via Pluggy / Meu Pluggy'}
+                          ? 'Dados fictícios (demonstração)'
+                          : 'Dados reais conectados via Pluggy Passport / Open Finance'}
                       </Text>
                       <Text variant="bodySmall" color="muted">
                         Última sincronização: {formatRelativeSync(d.lastSync?.startedAt ?? null)}
@@ -106,6 +172,110 @@ export default function ConnectionsPage() {
                   </div>
                 </Card>
               </GridItem>
+
+              {isCloud && (
+                <GridItem md={12}>
+                  <Card variant="elevated" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <SectionHeader
+                      title="Pluggy Passport (Open Finance)"
+                      subtitle={
+                        pluggyCfg.data?.configured
+                          ? `Conectado (${pluggyCfg.data.clientIdMasked ?? 'credencial salva'} · ${pluggyCfg.data.itemIds.length} conexão(ões))`
+                          : 'Conecte seus bancos gratuitos em passport.pluggy.ai → Acesso à API'
+                      }
+                      action={
+                        !user ? (
+                          <Button
+                            variant="filled"
+                            size="sm"
+                            icon="login"
+                            onClick={() => void signInWithGoogle().then((u) => u && bumpVersion())}
+                          >
+                            Entrar com Google
+                          </Button>
+                        ) : null
+                      }
+                    />
+                    <Text variant="bodySmall" color="muted">
+                      1. Acesse{' '}
+                      <a
+                        href="https://passport.pluggy.ai"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: 'var(--md-sys-color-primary)', fontWeight: 500 }}
+                      >
+                        passport.pluggy.ai
+                      </a>{' '}
+                      e conecte seus bancos via Open Finance. 2. Em <strong>Acesso à API</strong>, ative e
+                      selecione as conexões. 3. Cole Client ID, Client Secret e Item IDs abaixo (o Secret fica
+                      salvo apenas no servidor, nunca volta para o navegador).
+                    </Text>
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                        gap: 10,
+                      }}
+                    >
+                      <TextField
+                        label="Client ID"
+                        value={clientId}
+                        onChange={(e) => setClientId(e.target.value)}
+                        placeholder={pluggyCfg.data?.clientIdMasked ?? 'Cole seu Client ID'}
+                      />
+                      <TextField
+                        label="Client Secret"
+                        type="password"
+                        value={clientSecret}
+                        onChange={(e) => setClientSecret(e.target.value)}
+                        placeholder={
+                          pluggyCfg.data?.configured
+                            ? 'Deixe em branco para manter'
+                            : 'Cole seu Client Secret'
+                        }
+                      />
+                      <TextField
+                        label="Data da autorização (opcional)"
+                        value={authorizedAt}
+                        onChange={(e) => setAuthorizedAt(e.target.value)}
+                        placeholder="AAAA-MM-DD"
+                      />
+                    </div>
+                    <TextField
+                      label="Item IDs (separados por vírgula)"
+                      value={itemIds}
+                      onChange={(e) => setItemIds(e.target.value)}
+                      placeholder="uuid-banco-1, uuid-banco-2"
+                    />
+                    <Switch
+                      checked={paymentsSandbox}
+                      onChange={setPaymentsSandbox}
+                      label="Modo Sandbox para pagamentos"
+                      description="Ativa o ambiente de testes de iniciação de pagamento sem movimentar dinheiro real"
+                    />
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                      <Button
+                        variant="filled"
+                        icon="link"
+                        loading={savingPluggy}
+                        onClick={() => void handleSavePluggy()}
+                      >
+                        Conectar e sincronizar bancos
+                      </Button>
+                      {pluggyCfg.data?.configured && (
+                        <Button
+                          variant="outlined"
+                          icon="link_off"
+                          disabled={savingPluggy}
+                          onClick={() => void handleDisconnectPluggy()}
+                        >
+                          Desconectar Pluggy
+                        </Button>
+                      )}
+                    </div>
+                  </Card>
+                </GridItem>
+              )}
 
               {d.consentDaysRemaining !== null && (
                 <GridItem md={12}>
@@ -221,27 +391,39 @@ export default function ConnectionsPage() {
                   </Card>
 
                   <Card variant="elevated" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <SectionHeader title="App Android / Rede local" />
-                    <Text variant="bodySmall" color="muted">
-                      Este painel é um PWA instalável no Android (Chrome → "Adicionar à tela inicial") e
-                      também inclui `capacitor.config.ts` para gerar APK nativo local ou rodar via Termux.
-                    </Text>
-                    {pairRes.data?.enabled && pairRes.data.pairingUrls[0] ? (
-                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
-                        <QrCode
-                          value={pairRes.data.pairingUrls[0]}
-                          size={150}
-                          label="QR Code de pareamento Android"
-                        />
-                        <Text variant="bodySmall" color="muted">
-                          Escaneie no Android para parear com APP_ACCESS_TOKEN.
-                        </Text>
-                      </div>
-                    ) : (
+                    <SectionHeader title={isCloud ? 'Instalar no Android' : 'App Android / Rede local'} />
+                    {isCloud ? (
                       <Text variant="bodySmall" color="muted">
-                        Para parear via Wi-Fi/Tailscale, defina <code>BIND_HOST=0.0.0.0</code> e{' '}
-                        <code>APP_ACCESS_TOKEN</code> (≥ 24 chars) no <code>.env</code>.
+                        Abra este mesmo endereço HTTPS no Chrome do Android, toque no menu (⋮) e selecione{' '}
+                        <strong>Adicionar à tela inicial</strong> para usar como aplicativo a qualquer hora,
+                        em qualquer lugar.
                       </Text>
+                    ) : (
+                      <>
+                        <Text variant="bodySmall" color="muted">
+                          Este painel é um PWA instalável no Android (Chrome → "Adicionar à tela inicial") e
+                          também inclui `capacitor.config.ts` para gerar APK nativo local ou rodar via Termux.
+                        </Text>
+                        {pairRes.data?.enabled && pairRes.data.pairingUrls[0] ? (
+                          <div
+                            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}
+                          >
+                            <QrCode
+                              value={pairRes.data.pairingUrls[0]}
+                              size={150}
+                              label="QR Code de pareamento Android"
+                            />
+                            <Text variant="bodySmall" color="muted">
+                              Escaneie no Android para parear com APP_ACCESS_TOKEN.
+                            </Text>
+                          </div>
+                        ) : (
+                          <Text variant="bodySmall" color="muted">
+                            Para parear via Wi-Fi/Tailscale, defina <code>BIND_HOST=0.0.0.0</code> e{' '}
+                            <code>APP_ACCESS_TOKEN</code> (≥ 24 chars) no <code>.env</code>.
+                          </Text>
+                        )}
+                      </>
                     )}
                   </Card>
                 </div>

@@ -18,11 +18,22 @@ A Pluggy oferece dois caminhos para acessar dados bancários reais:
 
 ---
 
-## 2. Passo a Passo para o Usuário Conectar seus Bancos (30 minutos)
+## 2. Passo a Passo para o Usuário Conectar seus Bancos
 
 Esta é a única etapa manual que o dono do painel precisa fazer no navegador:
 
-### Etapa A: Conectar seus bancos no Meu Pluggy
+### Caminho recomendado: Pluggy Passport (`passport.pluggy.ai`)
+O **Pluggy Passport** substitui o processo manual antigo no Dashboard — você **não precisa** criar aplicação separada em `dashboard.pluggy.ai` nem habilitar o conector 200 manualmente:
+1. Acesse **[https://passport.pluggy.ai](https://passport.pluggy.ai)** e conecte seus bancos via Open Finance.
+2. Abra **Acesso à API** dentro do próprio Passport, ative o acesso e marque as conexões que deseja disponibilizar.
+3. Copie **`Client ID`**, **`Client Secret`** e os **`Item IDs`** exibidos.
+4. Use essas 3 informações:
+   - **Na nuvem (Cloud Run)**: abra **Conexões e ajustes → Pluggy Passport (Open Finance)**, cole os dados e clique em **Conectar e sincronizar bancos** (o `Client Secret` fica salvo apenas no servidor e nunca volta para o navegador).
+   - **Local (PC / Android Termux)**: preencha no `.env` (`DATA_SOURCE=pluggy`, `DATA_DIR=local-data/real`, `PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET`, `PLUGGY_ITEM_IDS`, `PLUGGY_AUTHORIZED_AT`).
+
+> *(Abaixo fica o caminho legado pelo Dashboard da Pluggy, útil apenas se você já tiver uma aplicação antiga configurada.)*
+
+### Etapa A (legado): Conectar seus bancos no Meu Pluggy
 1. Crie uma conta gratuita em **[https://meu.pluggy.ai](https://meu.pluggy.ai)**.
 2. Conecte seus bancos e corretoras (até 5 instituições). Cada banco vai pedir autorização via Open Finance (você informa seu CPF, é redirecionado para o app/site do banco, escolhe o prazo — prefira 12 meses/indeterminado — e aprova no celular).
 3. *Dica prática*: se o login do `meu.pluggy.ai` ficar preso na tela *"Redirecionando para login seguro..."* no Chrome normal, abra uma **janela anônima**, faça login por lá e conecte.

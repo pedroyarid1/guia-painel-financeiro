@@ -35,8 +35,9 @@ export function loadConfig(): AppConfig {
   const dataSource: DataSourceKind = process.env.DATA_SOURCE === 'pluggy' ? 'pluggy' : 'mock';
   const dataDir = path.resolve(process.env.DATA_DIR || 'local-data');
   const dbPath = path.join(dataDir, 'finance.db');
-  const port = Number(process.env.PORT || 5174);
-  const bindHost = (process.env.BIND_HOST || '127.0.0.1').trim();
+  const isCloudRun = Boolean(process.env.K_SERVICE);
+  const port = Number(process.env.PORT || (isCloudRun ? 8080 : 5174));
+  const bindHost = (process.env.BIND_HOST || (isCloudRun ? '0.0.0.0' : '127.0.0.1')).trim();
   const appAccessToken = (process.env.APP_ACCESS_TOKEN || '').trim();
   const syncIntervalHours = Math.max(0, Number(process.env.SYNC_INTERVAL_HOURS || 0) || 0);
   const paymentProvider: PaymentProviderKind = process.env.PAYMENT_PROVIDER === 'pluggy' ? 'pluggy' : 'mock';

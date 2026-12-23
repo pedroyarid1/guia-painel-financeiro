@@ -2,7 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
+import type { Hono } from 'hono';
 import { createApp } from './api/app.ts';
+import { createCloudApp } from './cloud/cloud-app.ts';
+import { hasFirebaseAppletConfig } from './cloud/firebase-admin.ts';
 import { loadConfig, loadEnvIfPresent } from './config.ts';
 import { getSetting, markInterruptedSyncs, openDatabase } from './db/index.ts';
 import { todayBrasilia } from './domain/dates.ts';
@@ -14,51 +17,76 @@ import { recomputeLocal, runSync } from './sync/sync.ts';
 loadEnvIfPresent();
 const config = loadConfig();
 
-if (config.bindHost !== '127.0.0.1' && config.bindHost !== 'localhost' && config.appAccessToken.length < 24) {
-  console.error(
-    'Erro de segurança: BIND_HOST diferente de 127.0.0.1 exige APP_ACCESS_TOKEN com pelo menos 24 caracteres no .env.',
-  );
-  process.exit(1);
-}
+const isCloudMode =
+  Boolean(process.env.K_SERVICE || process.env.CLOUD_MODE === 'true') && hasFirebaseAppletConfig();
 
-if (
-  config.dataSource === 'pluggy' &&
-  (!config.pluggyClientId || !config.pluggyClientSecret || config.pluggyItemIds.length === 0)
-) {
-  console.error(
-    'Configuração Pluggy incompleta: preencha PLUGGY_CLIENT_ID, PLUGGY_CLIENT_SECRET e PLUGGY_ITEM_IDS no .env (copie de .env.example e siga docs/02-pluggy-na-pratica.md).',
-  );
-  process.exit(1);
-}
+let app: Hono;
+if (isCloudMode) {
+  app = await createCloudApp(config);
+} else {
+  if (
+    config.bindHost !== '127.0.0.1' &&
+    config.bindHost !== 'localhost' &&
+    config.appAccessToken.length < 24
+  ) {
+    console.error(
+      'Erro de segurança: BIND_HOST diferente de 127.0.0.1 exige APP_ACCESS_TOKEN com pelo menos 24 caracteres no .env.',
+    );
+    process.exit(1);
+  }
 
-const db = openDatabase(config.dbPath);
-markInterruptedSyncs(db);
+  if (
+    config.dataSource === 'pluggy' &&
+    (!config.pluggyClientId || !config.pluggyClientSecret || config.pluggyItemIds.length === 0)
+  ) {
+    console.error(
+      'Configuração Pluggy incompleta: preencha PLUGGY_CLIENT_ID, PLUGGY_CLIENT_SECRET e PLUGGY_ITEM_IDS no .env (copie de .env.example e siga docs/02-pluggy-na-pratica.md).',
+    );
+    process.exit(1);
+  }
 
-const source =
-  config.dataSource === 'pluggy'
-    ? new PluggyDataSource(config.pluggyClientId, config.pluggyClientSecret, config.pluggyItemIds)
-    : new MockDataSource();
+  const db = openDatabase(config.dbPath);
+  markInterruptedSyncs(db);
 
-const lastSync = getSetting(db, 'last_sync_at');
-const needsBootSync = !lastSync || Date.now() - Date.parse(lastSync) > 6 * 3_600_000;
+  const source =
+    config.dataSource === 'pluggy'
+      ? new PluggyDataSource(config.pluggyClientId, config.pluggyClientSecret, config.pluggyItemIds)
+      : new MockDataSource();
 
-if (needsBootSync) {
-  await runSync(db, source, {
-    trigger: 'boot',
-    today: todayBrasilia(),
-    thresholds: config.thresholds,
-    authorizedAt: config.pluggyAuthorizedAt,
-    dataDir: config.dataDir,
-  });
-  if (config.dataSource === 'mock') {
-    await seedMockManualInvestments(db, todayBrasilia());
+  const lastSync = getSetting(db, 'last_sync_at');
+  const needsBootSync = !lastSync || Date.now() - Date.parse(lastSync) > 6 * 3_600_000;
+
+  if (needsBootSync) {
+    await runSync(db, source, {
+      trigger: 'boot',
+      today: todayBrasilia(),
+      thresholds: config.thresholds,
+      authorizedAt: config.pluggyAuthorizedAt,
+      dataDir: config.dataDir,
+    });
+    if (config.dataSource === 'mock') {
+      await seedMockManualInvestments(db, todayBrasilia());
+      recomputeLocal(db, todayBrasilia(), config.thresholds, config.dataDir);
+    }
+  } else {
     recomputeLocal(db, todayBrasilia(), config.thresholds, config.dataDir);
   }
-} else {
-  recomputeLocal(db, todayBrasilia(), config.thresholds, config.dataDir);
-}
 
-const app = createApp({ db, source, config });
+  app = createApp({ db, source, config });
+
+  if (config.syncIntervalHours > 0) {
+    const intervalMs = config.syncIntervalHours * 3_600_000;
+    setInterval(() => {
+      void runSync(db, source, {
+        trigger: 'schedule',
+        today: todayBrasilia(),
+        thresholds: config.thresholds,
+        authorizedAt: config.pluggyAuthorizedAt,
+        dataDir: config.dataDir,
+      });
+    }, intervalMs).unref();
+  }
+}
 
 // Serve built SPA assets if dist/web exists
 const webDist = path.resolve('dist/web');
@@ -72,19 +100,6 @@ if (fs.existsSync(webDist)) {
   });
 }
 
-if (config.syncIntervalHours > 0) {
-  const intervalMs = config.syncIntervalHours * 3_600_000;
-  setInterval(() => {
-    void runSync(db, source, {
-      trigger: 'schedule',
-      today: todayBrasilia(),
-      thresholds: config.thresholds,
-      authorizedAt: config.pluggyAuthorizedAt,
-      dataDir: config.dataDir,
-    });
-  }, intervalMs).unref();
-}
-
 serve(
   {
     fetch: app.fetch,
@@ -92,8 +107,9 @@ serve(
     port: config.port,
   },
   (info) => {
+    const displayHost = config.bindHost === '127.0.0.1' ? 'localhost' : config.bindHost;
     console.log(
-      `Painel Financeiro rodando em http://${config.bindHost}:${info.port} (fonte: ${config.dataSource}, pagamentos: ${config.paymentProvider})`,
+      `Painel Financeiro rodando em http://${displayHost}:${info.port} (modo: ${isCloudMode ? 'cloud' : config.dataSource})`,
     );
   },
 );

@@ -24,6 +24,7 @@ import type {
   PaymentRecipientDto,
   PaymentsResponse,
   PerformanceResponse,
+  PluggyConfigStatusDto,
   RecategorizeResponse,
   RecurringResponse,
   ReviewSnapshot,
@@ -47,12 +48,25 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
+let apiTokenGetter: (() => Promise<string | null>) | null = null;
+let apiEnsureSignedIn: (() => Promise<string | null>) | null = null;
+
+export function setApiAuthHooks(hooks: {
+  getToken: () => Promise<string | null>;
+  ensureSignedIn: () => Promise<string | null>;
+}): void {
+  apiTokenGetter = hooks.getToken;
+  apiEnsureSignedIn = hooks.ensureSignedIn;
+}
+
+async function request<T>(url: string, init: RequestInit = {}, retriedAuth = false): Promise<T> {
+  const token = apiTokenGetter ? await apiTokenGetter() : null;
   const res = await fetch(url, {
     credentials: 'same-origin',
     ...init,
     headers: {
       ...(init.body ? { 'content-type': 'application/json' } : {}),
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
       ...init.headers,
     },
   });
@@ -62,6 +76,12 @@ async function request<T>(url: string, init: RequestInit = {}): Promise<T> {
     try {
       body = (await res.json()) as ApiErrorBody;
     } catch {}
+    if (res.status === 401 && body?.error === 'AUTH_REQUIRED' && !retriedAuth && apiEnsureSignedIn) {
+      const freshToken = await apiEnsureSignedIn();
+      if (freshToken) {
+        return request<T>(url, init, true);
+      }
+    }
     throw new ApiError(res.status, body?.error ?? 'HTTP_ERROR', body?.message ?? `Erro HTTP ${res.status}`);
   }
   return (await res.json()) as T;
@@ -81,6 +101,20 @@ export const api = {
   getJson: <T>(url: string, signal?: AbortSignal) => request<T>(url, { signal }),
   meta: () => request<MetaResponse>('/api/meta'),
   authStatus: () => request<AuthStatusResponse>('/api/auth/status'),
+  pluggyConfig: () => request<PluggyConfigStatusDto>('/api/pluggy/config'),
+  savePluggyConfig: (body: {
+    clientId: string;
+    clientSecret?: string;
+    itemIds: string;
+    authorizedAt?: string;
+    paymentsSandbox?: boolean;
+  }) =>
+    request<{ ok: boolean; sync: SyncRunDto; config: PluggyConfigStatusDto }>('/api/pluggy/config', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  deletePluggyConfig: () =>
+    request<{ ok: boolean; config: PluggyConfigStatusDto }>('/api/pluggy/config', { method: 'DELETE' }),
   pair: (token: string) =>
     request<{ ok: boolean }>('/api/auth/pair', { method: 'POST', body: JSON.stringify({ token }) }),
   pairing: () => request<PairingInfoResponse>('/api/auth/pairing'),

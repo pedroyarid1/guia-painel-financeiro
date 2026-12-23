@@ -1,0 +1,11 @@
+{
+  "apiKey": "AIzaSyCaKs25aIXGXiQKL0aHjGYi1zGwqwcFuMw",
+  "appId": "1:150380765354:web:88ed5dab1fe3cde86070d3",
+  "authDomain": "massive-vault-g4flp.firebaseapp.com",
+  "messagingSenderId": "150380765354",
+  "projectId": "massive-vault-g4flp",
+  "projectNumber": "150380765354",
+  "storageBucket": "massive-vault-g4flp.firebasestorage.app",
+  "version": "2",
+  "firestoreDatabaseId": "painel-financeiro-db"
+}

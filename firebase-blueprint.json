@@ -1,0 +1,109 @@
+{
+  "entities": {
+    "UserPreference": {
+      "title": "User Preference",
+      "description": "Per-user UI preferences synchronized in real time.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "theme": { "type": "string", "enum": ["auto", "light", "dark"] },
+        "privacyMode": { "type": "boolean" },
+        "defaultBasis": { "type": "string", "enum": ["bill", "purchase"] },
+        "paymentDailyLimitCents": { "type": "integer", "minimum": 10000, "maximum": 100000000 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["uid", "ownerId", "theme", "privacyMode", "defaultBasis", "paymentDailyLimitCents", "updatedAt"]
+    },
+    "PluggyConnection": {
+      "title": "Pluggy Passport Connection",
+      "description": "Server-only encrypted/protected credentials for Pluggy Passport API access.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "dataSource": { "type": "string", "enum": ["mock", "pluggy"] },
+        "clientId": { "type": "string", "maxLength": 200 },
+        "clientSecret": { "type": "string", "maxLength": 300 },
+        "itemIds": { "type": "array", "items": { "type": "string" } },
+        "authorizedAt": { "type": "string", "maxLength": 32 },
+        "paymentsSandbox": { "type": "boolean" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "dataSource", "updatedAt"]
+    },
+    "OwnedRecord": {
+      "title": "Owned Financial Record",
+      "description": "Server-managed financial document scoped to a single authenticated user via ownerId.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "key": { "type": "string", "maxLength": 200 },
+        "data": { "type": "object" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "key", "data", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/user_preferences/{userId}": {
+      "schema": "UserPreference",
+      "description": "User UI theme, privacy, spending basis, and payment daily limit."
+    },
+    "/pluggy_connections/{userId}": {
+      "schema": "PluggyConnection",
+      "description": "Server-only Pluggy Passport credentials (client denied all access)."
+    },
+    "/financial_items/{docId}": {
+      "schema": "OwnedRecord",
+      "description": "Connected financial institution items synced via server."
+    },
+    "/financial_accounts/{docId}": {
+      "schema": "OwnedRecord",
+      "description": "Bank and credit card accounts synced via server."
+    },
+    "/financial_bills/{docId}": {
+      "schema": "OwnedRecord",
+      "description": "Credit card statements synced via server."
+    },
+    "/financial_transactions/{docId}": {
+      "schema": "OwnedRecord",
+      "description": "Normalized account and credit card transactions."
+    },
+    "/financial_investments/{docId}": {
+      "schema": "OwnedRecord",
+      "description": "Synced investment positions."
+    },
+    "/manual_investments/{docId}": {
+      "schema": "OwnedRecord",
+      "description": "User-entered international/manual investments."
+    },
+    "/transaction_overrides/{docId}": {
+      "schema": "OwnedRecord",
+      "description": "User category, movement, review, and note overrides."
+    },
+    "/category_rules/{docId}": {
+      "schema": "OwnedRecord",
+      "description": "User-defined auto-categorization rules."
+    },
+    "/payment_recipients/{docId}": {
+      "schema": "OwnedRecord",
+      "description": "Saved Pix recipients."
+    },
+    "/payment_intents/{docId}": {
+      "schema": "OwnedRecord",
+      "description": "Payment intents and immutable audit events."
+    },
+    "/financial_insights/{docId}": {
+      "schema": "OwnedRecord",
+      "description": "Generated insights, dismissals, and muted insight types."
+    },
+    "/sync_logs/{docId}": {
+      "schema": "OwnedRecord",
+      "description": "Sync execution history and settings snapshot."
+    },
+    "/financial_snapshots/{docId}": {
+      "schema": "OwnedRecord",
+      "description": "Historical daily account and investment snapshots."
+    }
+  }
+}

@@ -1,10 +1,11 @@
 import { type ReactNode, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { DetailSheet, Icon, IconButton, List, ListItem } from './design/components/index.ts';
+import { Button, DetailSheet, Icon, IconButton, List, ListItem } from './design/components/index.ts';
 import { MonthPicker, SyncStatus } from './design/finance/index.ts';
 import { usePrivacy } from './design/providers/PrivacyProvider.tsx';
 import { useTheme } from './design/providers/ThemeProvider.tsx';
 import { ROUTE } from './links.ts';
+import { useAuth } from './state/auth.tsx';
 import { useMeta } from './state/meta.tsx';
 import { useMonth } from './state/month.tsx';
 import { useGlobalShortcuts } from './state/shortcuts.ts';
@@ -25,7 +26,8 @@ export function Layout({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { month, setMonth } = useMonth();
-  const { meta } = useMeta();
+  const { meta, bumpVersion } = useMeta();
+  const { user, authError, embeddedFallbackUrl, signInWithGoogle, signOutUser } = useAuth();
   const { syncing, triggerSync } = useSyncAction();
   const { hidden, toggle: togglePrivacy } = usePrivacy();
   const { theme, toggle: toggleTheme } = useTheme();
@@ -36,6 +38,16 @@ export function Layout({ children }: { children: ReactNode }) {
   const isActive = (to: string) => (to === '/' ? pathname === '/' : pathname.startsWith(to));
   const primaryMobile = NAV_ITEMS.slice(0, 4);
   const moreMobile = NAV_ITEMS.slice(4);
+
+  const handleSignIn = async () => {
+    const signed = await signInWithGoogle();
+    if (signed) bumpVersion();
+  };
+
+  const handleSignOut = async () => {
+    await signOutUser();
+    bumpVersion();
+  };
 
   return (
     <div className="pf-shell">
@@ -71,6 +83,16 @@ export function Layout({ children }: { children: ReactNode }) {
           {meta && <SyncStatus state={meta.syncHealth} compact />}
         </div>
         <div className="pf-topbar-group">
+          {meta?.cloudMode &&
+            (user ? (
+              <Button variant="tonal" size="sm" icon="logout" onClick={() => void handleSignOut()}>
+                {user.displayName?.split(' ')[0] || 'Sair'}
+              </Button>
+            ) : (
+              <Button variant="filled" size="sm" icon="login" onClick={() => void handleSignIn()}>
+                Entrar com Google
+              </Button>
+            ))}
           <IconButton
             icon="sync"
             label={syncing ? 'Sincronizando…' : 'Buscar novidades (r)'}
@@ -90,7 +112,39 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className="pf-main">{children}</main>
+      <main className="pf-main">
+        {authError && (
+          <div
+            role="alert"
+            style={{
+              margin: '8px 16px 0',
+              padding: '10px 14px',
+              borderRadius: 'var(--md-shape-md)',
+              background: 'var(--md-sys-color-error-container)',
+              color: 'var(--md-sys-color-on-error-container)',
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: 10,
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              fontSize: 13,
+            }}
+          >
+            <span>{authError}</span>
+            {embeddedFallbackUrl && (
+              <a
+                href={embeddedFallbackUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: 'inherit', fontWeight: 600, textDecoration: 'underline' }}
+              >
+                Abrir no navegador para entrar
+              </a>
+            )}
+          </div>
+        )}
+        {children}
+      </main>
 
       <nav className="pf-bottomnav" aria-label="Navegação mobile">
         {primaryMobile.map((item) => {

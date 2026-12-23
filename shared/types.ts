@@ -59,6 +59,7 @@ export interface MetaResponse {
   syncRunning: boolean;
   syncHealth: ConnectionState;
   lanProtected: boolean;
+  cloudMode?: boolean;
 }
 
 export interface CategoryNode {
@@ -697,6 +698,7 @@ export interface AuthStatusResponse {
   lanProtected: boolean;
   authenticated: boolean;
   bindHost: string;
+  cloudMode?: boolean;
 }
 
 export interface PairingInfoResponse {
@@ -704,4 +706,15 @@ export interface PairingInfoResponse {
   bindHost: string;
   port: number;
   pairingUrls: string[];
+}
+
+export interface PluggyConfigStatusDto {
+  cloudMode: boolean;
+  signedIn: boolean;
+  configured: boolean;
+  dataSource: DataSourceKind;
+  clientIdMasked: string | null;
+  itemIds: string[];
+  authorizedAt: string | null;
+  paymentsSandbox: boolean;
 }

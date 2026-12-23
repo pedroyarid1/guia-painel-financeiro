@@ -8,6 +8,7 @@ import { SnackbarProvider } from './design/providers/SnackbarProvider.tsx';
 import { ThemeProvider } from './design/providers/ThemeProvider.tsx';
 import { Layout } from './Layout.tsx';
 import { AppRoutes } from './routes.tsx';
+import { AuthProvider } from './state/auth.tsx';
 import { MetaProvider } from './state/meta.tsx';
 import { MonthProvider } from './state/month.tsx';
 
@@ -29,7 +30,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
           window.history.replaceState({}, '', url.toString());
         }
         const status = await api.authStatus();
-        setNeedsAuth(status.lanProtected && !status.authenticated);
+        setNeedsAuth(!status.cloudMode && status.lanProtected && !status.authenticated);
       } catch {
         setNeedsAuth(false);
       } finally {
@@ -95,17 +96,19 @@ export function App() {
     <ThemeProvider>
       <PrivacyProvider>
         <SnackbarProvider>
-          <AuthGate>
-            <BrowserRouter>
-              <MonthProvider>
-                <MetaProvider>
-                  <Layout>
-                    <AppRoutes />
-                  </Layout>
-                </MetaProvider>
-              </MonthProvider>
-            </BrowserRouter>
-          </AuthGate>
+          <AuthProvider>
+            <AuthGate>
+              <BrowserRouter>
+                <MonthProvider>
+                  <MetaProvider>
+                    <Layout>
+                      <AppRoutes />
+                    </Layout>
+                  </MetaProvider>
+                </MonthProvider>
+              </BrowserRouter>
+            </AuthGate>
+          </AuthProvider>
         </SnackbarProvider>
       </PrivacyProvider>
     </ThemeProvider>
