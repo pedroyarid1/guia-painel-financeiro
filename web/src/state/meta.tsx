@@ -1,7 +1,8 @@
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { CategoryNode, MetaResponse } from '../../../shared/types.ts';
 import { api } from '../api/client.ts';
 import { clearApiCache } from '../api/useApi.ts';
+import { useAuth } from './auth.tsx';
 
 interface MetaCtx {
   meta: MetaResponse | null;
@@ -24,10 +25,12 @@ const Ctx = createContext<MetaCtx>({
 });
 
 export function MetaProvider({ children }: { children: ReactNode }) {
+  const { user, loading: authLoading } = useAuth();
   const [meta, setMeta] = useState<MetaResponse | null>(null);
   const [categories, setCategories] = useState<CategoryNode[]>([]);
   const [version, setVersion] = useState(0);
   const [syncing, setSyncing] = useState(false);
+  const prevUidRef = useRef<string | null | undefined>(undefined);
 
   const refreshMeta = useCallback(async () => {
     try {
@@ -46,8 +49,18 @@ export function MetaProvider({ children }: { children: ReactNode }) {
   }, [refreshMeta]);
 
   useEffect(() => {
-    void refreshMeta();
-  }, [refreshMeta]);
+    if (authLoading) return;
+    const uid = user?.uid ?? null;
+    if (prevUidRef.current === undefined) {
+      prevUidRef.current = uid;
+      void refreshMeta();
+      return;
+    }
+    if (prevUidRef.current !== uid) {
+      prevUidRef.current = uid;
+      bumpVersion();
+    }
+  }, [authLoading, user?.uid, refreshMeta, bumpVersion]);
 
   return (
     <Ctx.Provider value={{ meta, categories, version, syncing, bumpVersion, refreshMeta, setSyncing }}>

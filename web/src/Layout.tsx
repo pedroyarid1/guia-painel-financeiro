@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { Button, DetailSheet, Icon, IconButton, List, ListItem } from './design/components/index.ts';
+import { Button, DetailSheet, Icon, IconButton, List, ListItem, Text } from './design/components/index.ts';
 import { MonthPicker, SyncStatus } from './design/finance/index.ts';
 import { usePrivacy } from './design/providers/PrivacyProvider.tsx';
 import { useTheme } from './design/providers/ThemeProvider.tsx';
@@ -27,11 +27,19 @@ export function Layout({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const { month, setMonth } = useMonth();
   const { meta, bumpVersion } = useMeta();
-  const { user, authError, embeddedFallbackUrl, signInWithGoogle, signOutUser } = useAuth();
+  const {
+    user,
+    loading: authLoading,
+    authError,
+    embeddedFallbackUrl,
+    signInWithGoogle,
+    signOutUser,
+  } = useAuth();
   const { syncing, triggerSync } = useSyncAction();
   const { hidden, toggle: togglePrivacy } = usePrivacy();
   const { theme, toggle: toggleTheme } = useTheme();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
 
   useGlobalShortcuts();
 
@@ -45,6 +53,7 @@ export function Layout({ children }: { children: ReactNode }) {
   };
 
   const handleSignOut = async () => {
+    setAccountOpen(false);
     await signOutUser();
     bumpVersion();
   };
@@ -84,9 +93,16 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
         <div className="pf-topbar-group">
           {meta?.cloudMode &&
+            !authLoading &&
             (user ? (
-              <Button variant="tonal" size="sm" icon="logout" onClick={() => void handleSignOut()}>
-                {user.displayName?.split(' ')[0] || 'Sair'}
+              <Button
+                variant="tonal"
+                size="sm"
+                icon="account_circle"
+                onClick={() => setAccountOpen(true)}
+                title="Conta conectada"
+              >
+                {user.displayName?.split(' ')[0] || 'Conta'}
               </Button>
             ) : (
               <Button variant="filled" size="sm" icon="login" onClick={() => void handleSignIn()}>
@@ -192,6 +208,37 @@ export function Layout({ children }: { children: ReactNode }) {
             }}
           />
         </List>
+      </DetailSheet>
+
+      <DetailSheet open={accountOpen} onClose={() => setAccountOpen(false)} title="Sua conta">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {user && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Text variant="titleMedium" emphasized>
+                {user.displayName || 'Usuário conectado'}
+              </Text>
+              {user.email && (
+                <Text variant="bodySmall" color="muted">
+                  {user.email}
+                </Text>
+              )}
+            </div>
+          )}
+          <List segmented>
+            <ListItem
+              leading={<Icon name="settings" size={22} />}
+              title="Conexões e ajustes"
+              subtitle="Pluggy Passport, contas ocultas e regras"
+              onClick={() => {
+                setAccountOpen(false);
+                navigate(ROUTE.connections);
+              }}
+            />
+          </List>
+          <Button variant="outlined" icon="logout" onClick={() => void handleSignOut()}>
+            Sair da conta
+          </Button>
+        </div>
       </DetailSheet>
     </div>
   );

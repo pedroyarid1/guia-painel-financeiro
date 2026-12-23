@@ -48,19 +48,24 @@ export class ApiError extends Error {
   }
 }
 
-let apiTokenGetter: (() => Promise<string | null>) | null = null;
+let apiTokenGetter: ((forceRefresh?: boolean) => Promise<string | null>) | null = null;
 let apiEnsureSignedIn: (() => Promise<string | null>) | null = null;
 
 export function setApiAuthHooks(hooks: {
-  getToken: () => Promise<string | null>;
+  getToken: (forceRefresh?: boolean) => Promise<string | null>;
   ensureSignedIn: () => Promise<string | null>;
 }): void {
   apiTokenGetter = hooks.getToken;
   apiEnsureSignedIn = hooks.ensureSignedIn;
 }
 
-async function request<T>(url: string, init: RequestInit = {}, retriedAuth = false): Promise<T> {
-  const token = apiTokenGetter ? await apiTokenGetter() : null;
+async function request<T>(
+  url: string,
+  init: RequestInit = {},
+  retriedAuth = false,
+  forceRefresh = false,
+): Promise<T> {
+  const token = apiTokenGetter ? await apiTokenGetter(forceRefresh) : null;
   const res = await fetch(url, {
     credentials: 'same-origin',
     ...init,
@@ -76,10 +81,16 @@ async function request<T>(url: string, init: RequestInit = {}, retriedAuth = fal
     try {
       body = (await res.json()) as ApiErrorBody;
     } catch {}
+    if (res.status === 401 && body?.error === 'INVALID_TOKEN' && !forceRefresh && apiTokenGetter) {
+      const refreshed = await apiTokenGetter(true);
+      if (refreshed) {
+        return request<T>(url, init, retriedAuth, true);
+      }
+    }
     if (res.status === 401 && body?.error === 'AUTH_REQUIRED' && !retriedAuth && apiEnsureSignedIn) {
       const freshToken = await apiEnsureSignedIn();
       if (freshToken) {
-        return request<T>(url, init, true);
+        return request<T>(url, init, true, false);
       }
     }
     throw new ApiError(res.status, body?.error ?? 'HTTP_ERROR', body?.message ?? `Erro HTTP ${res.status}`);

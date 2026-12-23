@@ -50,6 +50,17 @@ function isEmbeddedFrame(): boolean {
   }
 }
 
+async function getReadyIdToken(forceRefresh = false): Promise<string | null> {
+  await auth.authStateReady();
+  return auth.currentUser ? auth.currentUser.getIdToken(forceRefresh) : null;
+}
+
+// Register immediately at module load so no child effect ever fires before auth hydration.
+setApiAuthHooks({
+  getToken: getReadyIdToken,
+  ensureSignedIn: async () => getReadyIdToken(),
+});
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -179,7 +190,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setApiAuthHooks({
-      getToken: async () => (auth.currentUser ? auth.currentUser.getIdToken() : null),
+      getToken: getReadyIdToken,
       ensureSignedIn,
     });
   }, [ensureSignedIn]);

@@ -1,4 +1,4 @@
-const CACHE = 'painel-fin-v1';
+const CACHE = 'painel-fin-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

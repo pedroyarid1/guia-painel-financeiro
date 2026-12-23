@@ -8,17 +8,19 @@ import { SnackbarProvider } from './design/providers/SnackbarProvider.tsx';
 import { ThemeProvider } from './design/providers/ThemeProvider.tsx';
 import { Layout } from './Layout.tsx';
 import { AppRoutes } from './routes.tsx';
-import { AuthProvider } from './state/auth.tsx';
+import { AuthProvider, useAuth } from './state/auth.tsx';
 import { MetaProvider } from './state/meta.tsx';
 import { MonthProvider } from './state/month.tsx';
 
 function AuthGate({ children }: { children: React.ReactNode }) {
+  const { loading: authLoading } = useAuth();
   const [checked, setChecked] = useState(false);
   const [needsAuth, setNeedsAuth] = useState(false);
   const [token, setToken] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    if (authLoading) return;
     const url = new URL(window.location.href);
     const pairToken = url.searchParams.get('pairToken');
 
@@ -38,9 +40,9 @@ function AuthGate({ children }: { children: React.ReactNode }) {
       }
     };
     void check();
-  }, []);
+  }, [authLoading]);
 
-  if (!checked) return null;
+  if (authLoading || !checked) return null;
   if (needsAuth) {
     return (
       <div
