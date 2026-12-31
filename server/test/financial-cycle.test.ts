@@ -105,12 +105,12 @@ describe('financial month cycle (salary cutoff day) and per-transaction month ov
       },
     });
 
-    // Before enabling cutoff: Nov 30 items sit in 2026-11
+    // Default cutoff is day 25: Nov 27 and Nov 30 items already roll into 2026-12
     const metaBefore = (await (await app.request('/api/meta')).json()) as any;
-    expect(metaBefore.monthCutoffDay).toBe(1);
-    expect(metaBefore.currentMonth).toBe('2026-11');
+    expect(metaBefore.monthCutoffDay).toBe(25);
+    expect(metaBefore.currentMonth).toBe('2026-12');
 
-    // Enable cutoff on day 28 (so Nov 28-30 roll into Dec 2026)
+    // Switch cutoff to day 28 (Nov 28-30 stay in Dec 2026, while Nov 27 moves back to Nov 2026)
     const setRes = await app.request('/api/settings/cycle', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -119,9 +119,9 @@ describe('financial month cycle (salary cutoff day) and per-transaction month ov
     expect(setRes.status).toBe(200);
     const setBody = (await setRes.json()) as any;
     expect(setBody.monthCutoffDay).toBe(28);
-    expect(setBody.previousMonthCutoffDay).toBe(1);
+    expect(setBody.previousMonthCutoffDay).toBe(25);
     expect(setBody.currentMonth).toBe('2026-12');
-    expect(setBody.updatedCount).toBeGreaterThanOrEqual(2);
+    expect(setBody.updatedCount).toBeGreaterThanOrEqual(1);
 
     const metaAfter = (await (await app.request('/api/meta')).json()) as any;
     expect(metaAfter.monthCutoffDay).toBe(28);
@@ -195,17 +195,31 @@ describe('financial month cycle (salary cutoff day) and per-transaction month ov
     expect(undoMoveBody.transaction.statementMonth).toBe('2026-11');
     expect(undoMoveBody.transaction.statementMonthOverridden).toBe(false);
 
-    // Real Undo on global cycle restores Nov 30 items back to 2026-11
+    // Switching to calendar day 1 moves Nov 30 items back to 2026-11
+    const calCycleRes = await app.request('/api/settings/cycle', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ monthCutoffDay: 1 }),
+    });
+    expect(calCycleRes.status).toBe(200);
+    const novTxs = (await (await app.request('/api/transactions?month=2026-11&pageSize=200')).json()) as any;
+    const novKeys = new Set(novTxs.items.map((i: any) => i.localKey));
+    expect(novKeys.has('test_salary_nov30')).toBe(true);
+    expect(novKeys.has('test_rent_nov30')).toBe(true);
+
+    // Real Undo back to default (25) restores Nov 27 and Nov 30 into Dec 2026
     const undoCycleRes = await app.request('/api/settings/cycle', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ monthCutoffDay: setBody.previousMonthCutoffDay }),
     });
     expect(undoCycleRes.status).toBe(200);
-    const novTxs = (await (await app.request('/api/transactions?month=2026-11&pageSize=200')).json()) as any;
-    const novKeys = new Set(novTxs.items.map((i: any) => i.localKey));
-    expect(novKeys.has('test_salary_nov30')).toBe(true);
-    expect(novKeys.has('test_rent_nov30')).toBe(true);
+    const decAgain = (await (
+      await app.request('/api/transactions?month=2026-12&pageSize=200')
+    ).json()) as any;
+    const decAgainKeys = new Set(decAgain.items.map((i: any) => i.localKey));
+    expect(decAgainKeys.has('test_salary_nov30')).toBe(true);
+    expect(decAgainKeys.has('test_early_nov27')).toBe(true);
 
     db.close();
   });

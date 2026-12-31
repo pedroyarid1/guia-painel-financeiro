@@ -106,11 +106,13 @@ export function setSetting(db: SqliteDb, key: string, value: string): void {
   ).run(key, value);
 }
 
+export const DEFAULT_MONTH_CUTOFF_DAY = 25;
+
 export function getMonthCutoffDay(db: SqliteDb): number {
   const raw = getSetting(db, 'month_cutoff_day');
-  if (!raw) return 1;
+  if (!raw) return DEFAULT_MONTH_CUTOFF_DAY;
   const n = Number(raw);
-  if (!Number.isInteger(n) || n < 1 || n > 31) return 1;
+  if (!Number.isInteger(n) || n < 1 || n > 31) return DEFAULT_MONTH_CUTOFF_DAY;
   return n;
 }
 

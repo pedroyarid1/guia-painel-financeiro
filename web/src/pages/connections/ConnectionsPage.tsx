@@ -35,8 +35,8 @@ import { usePwaInstall } from '../../state/pwa.ts';
 import { useSyncAction } from '../../state/syncAction.ts';
 
 const CUTOFF_PRESETS = [
-  { day: 1, label: 'Padrão (dia 1)' },
-  { day: 25, label: 'Dia 25' },
+  { day: 1, label: 'Dia 1 (calendário)' },
+  { day: 25, label: 'Dia 25 (padrão)' },
   { day: 27, label: 'Dia 27' },
   { day: 28, label: 'Dia 28' },
   { day: 29, label: 'Dia 29' },
@@ -44,10 +44,16 @@ const CUTOFF_PRESETS = [
 ];
 
 const CUTOFF_DAY_OPTIONS = [
-  { value: '1', label: 'Dia 1 (mês calendário padrão)' },
+  { value: '1', label: 'Dia 1 (mês calendário, sem virada)' },
   ...Array.from({ length: 30 }, (_, i) => {
     const d = i + 2;
-    return { value: String(d), label: `A partir do dia ${d} conta no mês seguinte` };
+    return {
+      value: String(d),
+      label:
+        d === 25
+          ? 'A partir do dia 25 conta no mês seguinte (padrão)'
+          : `A partir do dia ${d} conta no mês seguinte`,
+    };
   }),
 ];
 
@@ -76,7 +82,7 @@ export default function ConnectionsPage() {
   const [savingPluggy, setSavingPluggy] = useState(false);
   const [savingCycle, setSavingCycle] = useState(false);
 
-  const cutoffDay = meta?.monthCutoffDay ?? 1;
+  const cutoffDay = meta?.monthCutoffDay ?? 25;
 
   const handleSetCutoffDay = async (day: number) => {
     if (day === cutoffDay || savingCycle) return;
