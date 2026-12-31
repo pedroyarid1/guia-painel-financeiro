@@ -40,7 +40,7 @@ import { TransactionDetail } from '../transactions/TransactionDetail.tsx';
 export default function SpendingPage() {
   const { month, setMonth } = useMonth();
   const [basis, setBasis] = useBasis();
-  const { version } = useMeta();
+  const { meta, version } = useMeta();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
 
@@ -84,7 +84,9 @@ export default function SpendingPage() {
   return (
     <Page
       title="Gastos"
-      subtitle={`${formatMonth(month)} · ${basis === 'bill' ? 'Por fatura' : 'Por data da compra'}`}
+      subtitle={`${formatMonth(month)} · ${basis === 'bill' ? 'Por fatura' : 'Por data da compra'}${
+        basis === 'bill' && (meta?.monthCutoffDay ?? 1) > 1 ? ` · Virada dia ${meta?.monthCutoffDay}` : ''
+      }`}
       actions={
         <SegmentedButtons
           ariaLabel="Critério do mês"

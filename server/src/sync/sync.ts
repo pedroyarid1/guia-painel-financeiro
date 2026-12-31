@@ -1,5 +1,6 @@
 import type { InsightThresholds, SyncRunDto } from '../../../shared/types.ts';
 import {
+  getMonthCutoffDay,
   getSetting,
   loadCustomCategoriesFile,
   type SqliteDb,
@@ -14,7 +15,7 @@ import {
   loadInvestments,
   loadTransactions,
 } from '../db/rows.ts';
-import { addDays, diffDays, todayBrasilia } from '../domain/dates.ts';
+import { addDays, diffDays, financialMonthForDate, todayBrasilia } from '../domain/dates.ts';
 import { assignLocalKeys } from '../domain/identity.ts';
 import { generateInsights } from '../domain/insights.ts';
 import { friendlyAccountName, inferItemInstitution } from '../domain/institutions.ts';
@@ -246,7 +247,7 @@ export function computeAndSaveInsights(db: SqliteDb, today: string, thresholds: 
   const accountSnapshots = loadAccountSnapshots(db, addDays(today, -60));
   const investments = loadInvestments(db, true);
   const positions = groupPositions(investments);
-  const currentMonth = today.slice(0, 7);
+  const currentMonth = financialMonthForDate(today, getMonthCutoffDay(db));
   const reviewRow = db
     .prepare(
       `
@@ -311,6 +312,7 @@ export function computeAndSaveInsights(db: SqliteDb, today: string, thresholds: 
 
   const candidates = generateInsights({
     today,
+    currentMonth,
     thresholds,
     txs,
     categoriesById,

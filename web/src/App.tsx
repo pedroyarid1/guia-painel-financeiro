@@ -142,13 +142,13 @@ export function App() {
             <PreferencesSync />
             <AuthGate>
               <BrowserRouter>
-                <MonthProvider>
-                  <MetaProvider>
+                <MetaProvider>
+                  <MonthProvider>
                     <Layout>
                       <AppRoutes />
                     </Layout>
-                  </MetaProvider>
-                </MonthProvider>
+                  </MonthProvider>
+                </MetaProvider>
               </BrowserRouter>
             </AuthGate>
           </AuthProvider>

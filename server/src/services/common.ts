@@ -76,7 +76,14 @@ export function toTransactionDto(
   tx: TxRecord,
   acc: AccountRecord | undefined,
   cats: Map<string, CategoryRecord>,
-  override: { reviewedAt: string | null; isMovement: boolean | null; note: string | null } | undefined,
+  override:
+    | {
+        reviewedAt: string | null;
+        isMovement: boolean | null;
+        note: string | null;
+        statementMonth?: string | null;
+      }
+    | undefined,
   rules: RuleRecord[],
   knownIds: Set<string>,
 ): TransactionDto {
@@ -102,6 +109,7 @@ export function toTransactionDto(
     date: tx.date,
     purchaseDate: tx.purchaseDate,
     statementMonth: tx.statementMonth,
+    statementMonthOverridden: Boolean(override?.statementMonth),
     description: tx.description,
     descriptionRaw: tx.descriptionRaw,
     amountCents: tx.spendCents,

@@ -10,6 +10,7 @@ import type {
   CommitmentsResponse,
   ConfirmReviewResponse,
   ConnectionsResponse,
+  CycleSettingsResponse,
   InsightsResponse,
   InvestmentHistoryResponse,
   InvestmentMovementsResponse,
@@ -165,6 +166,19 @@ export const api = {
     request<TransactionDto>(`/api/transactions/${encodeURIComponent(key)}/note`, {
       method: 'PATCH',
       body: JSON.stringify({ note }),
+    }),
+  setTransactionMonth: (key: string, statementMonth: string | null) =>
+    request<{ transaction: TransactionDto; previousStatementMonthOverride: string | null }>(
+      `/api/transactions/${encodeURIComponent(key)}/month`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ statementMonth }),
+      },
+    ),
+  setMonthCutoffDay: (monthCutoffDay: number) =>
+    request<CycleSettingsResponse>('/api/settings/cycle', {
+      method: 'PATCH',
+      body: JSON.stringify({ monthCutoffDay }),
     }),
   confirmReviewed: (body: { keys?: string[]; query?: Record<string, any> }) =>
     request<ConfirmReviewResponse>('/api/transactions/reviewed', {

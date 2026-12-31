@@ -79,6 +79,7 @@ export function avgUpToDay(
   basis: SpendingBasis,
   categoriesById: Map<string, CategoryRecord>,
   filterParentId?: string,
+  cutoffMonthOffset = 0,
 ): { avgTotalCents: number; avgUpToCutoffCents: number; avgRemainingCents: number; sampleCount: number } {
   const prevMonths = monthSequence(addMonths(currentMonth, -1), monthsCount);
   let sumTotal = 0;
@@ -93,7 +94,8 @@ export function avgUpToDay(
       : [...counted.values()].reduce((s, v) => s + v, 0);
     if (total <= 0) continue;
 
-    const cutoff = cutoffDate(m, dayOfMonth);
+    const cutoffMonth = cutoffMonthOffset === 0 ? m : addMonths(m, cutoffMonthOffset);
+    const cutoff = cutoffDate(cutoffMonth, dayOfMonth);
     let upTo = 0;
     for (const tx of txs) {
       if (tx.flow !== 'expense' || tx.isRemoved || tx.isDuplicate) continue;
@@ -129,7 +131,9 @@ export function forecastMonthEnd(
   categoriesById: Map<string, CategoryRecord>,
 ): number {
   const day = Number(today.slice(8, 10));
-  const hist = avgUpToDay(txs, currentMonth, day, 6, basis, categoriesById);
+  const todayMonth = today.slice(0, 7);
+  const offset = todayMonth < currentMonth ? -1 : 0;
+  const hist = avgUpToDay(txs, currentMonth, day, 6, basis, categoriesById, undefined, offset);
   if (hist.sampleCount === 0) return spentSoFarCents;
   return spentSoFarCents + hist.avgRemainingCents;
 }

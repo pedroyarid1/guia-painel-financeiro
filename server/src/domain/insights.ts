@@ -50,13 +50,15 @@ export interface InsightInput {
     billCheckAvailable: boolean;
   }>;
   reviewCount: number;
+  currentMonth?: string;
 }
 
 export function generateInsights(input: InsightInput): InsightCandidate[] {
   const { today, thresholds: cfg, txs, categoriesById } = input;
-  const currentMonth = today.slice(0, 7);
+  const currentMonth = input.currentMonth ?? today.slice(0, 7);
+  const inRollover = today.slice(0, 7) < currentMonth;
   const day = Number(today.slice(8, 10));
-  const pace = day / daysInMonth(currentMonth);
+  const pace = inRollover ? 0 : day / daysInMonth(currentMonth);
   const out: InsightCandidate[] = [];
 
   // 1. spending_outlier (using cumulative historical avgUpToDay to prevent day-1 fixed-cost false positives)

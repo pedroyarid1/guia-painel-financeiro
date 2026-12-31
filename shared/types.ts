@@ -54,12 +54,20 @@ export interface MetaResponse {
   currentMonth: string;
   firstMonth: string;
   lastMonth: string;
+  monthCutoffDay: number;
   reviewCount: number;
   lastSyncAt: string | null;
   syncRunning: boolean;
   syncHealth: ConnectionState;
   lanProtected: boolean;
   cloudMode?: boolean;
+}
+
+export interface CycleSettingsResponse {
+  monthCutoffDay: number;
+  previousMonthCutoffDay: number;
+  currentMonth: string;
+  updatedCount: number;
 }
 
 export interface CategoryNode {
@@ -341,6 +349,7 @@ export interface TransactionDto {
   date: string;
   purchaseDate: string | null;
   statementMonth: string;
+  statementMonthOverridden: boolean;
   description: string;
   descriptionRaw: string | null;
   amountCents: number;

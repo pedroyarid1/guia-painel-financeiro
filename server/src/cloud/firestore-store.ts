@@ -151,7 +151,7 @@ function stripRaw(row: Record<string, unknown>): Record<string, unknown> {
 
 function insertRows(db: SqliteDb, table: string, rows: Array<Record<string, unknown>>): void {
   if (rows.length === 0) return;
-  const cols = Object.keys(rows[0]);
+  const cols = [...new Set(rows.flatMap((r) => Object.keys(r)))];
   const placeholders = cols.map(() => '?').join(', ');
   const stmt = db.prepare(`INSERT OR REPLACE INTO ${table} (${cols.join(', ')}) VALUES (${placeholders})`);
   for (const r of rows) {

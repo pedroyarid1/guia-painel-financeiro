@@ -1,4 +1,4 @@
-import { addDays, addMonths, daysInMonth, diffDays } from './dates.ts';
+import { addDays, addMonths, daysInMonth, diffDays, financialMonthForDate, isValidMonth } from './dates.ts';
 import { median, normalizeText } from './money.ts';
 import type { AccountRecord, BillRecord, TxRecord } from './types.ts';
 
@@ -78,8 +78,17 @@ export function cycleFromBills(refDate: string, bills: BillRecord[]): BillCycle 
   return { ...c, estimated: true };
 }
 
-export function statementMonthFor(tx: TxRecord, account: AccountRecord, bills: BillRecord[]): string {
-  if (account.kind !== 'CREDIT') return tx.date.slice(0, 7);
+export function statementMonthFor(
+  tx: TxRecord,
+  account: AccountRecord,
+  bills: BillRecord[],
+  monthCutoffDay = 1,
+  manualStatementMonth: string | null = null,
+): string {
+  if (manualStatementMonth && isValidMonth(manualStatementMonth)) {
+    return manualStatementMonth;
+  }
+  if (account.kind !== 'CREDIT') return financialMonthForDate(tx.date, monthCutoffDay);
   if (tx.billId) {
     const bill = bills.find((b) => b.billId === tx.billId);
     if (bill) return bill.dueDate.slice(0, 7);

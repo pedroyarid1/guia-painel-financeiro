@@ -1,6 +1,6 @@
 import type { TransactionDto } from '../../../../shared/types.ts';
 import { Icon } from '../components/Icon.tsx';
-import { formatDate, prettyDescription } from '../format.ts';
+import { formatDate, formatMonth, prettyDescription } from '../format.ts';
 import { CategoryIcon } from './Category.tsx';
 import { Money } from './Money.tsx';
 
@@ -18,6 +18,8 @@ export function TransactionRow({
   const isIncome = tx.amountCents < 0 && tx.flow === 'income';
   const isRefund = tx.amountCents < 0 && tx.flow === 'expense';
   const displayAmount = tx.flow === 'income' ? Math.abs(tx.amountCents) : -tx.amountCents;
+  const showCompTag =
+    (tx.accountKind === 'BANK' || tx.statementMonthOverridden) && tx.statementMonth !== tx.date.slice(0, 7);
 
   return (
     <div
@@ -54,8 +56,17 @@ export function TransactionRow({
         tx.isMovement ||
         tx.isDuplicate ||
         tx.isRemoved ||
-        tx.note ? (
+        tx.note ||
+        showCompTag ? (
           <div className="fin-tx-tags">
+            {showCompTag && (
+              <span
+                className="fin-tag"
+                title={`Conta em ${formatMonth(tx.statementMonth, 'long')}${tx.statementMonthOverridden ? ' (ajustado manualmente)' : ' (virada do mês)'}`}
+              >
+                Comp. {formatMonth(tx.statementMonth, 'short')}
+              </span>
+            )}
             {tx.installmentNumber && tx.totalInstallments && tx.totalInstallments > 1 && (
               <span className="fin-tag">
                 {tx.installmentNumber}/{tx.totalInstallments}

@@ -1,5 +1,6 @@
-import { createContext, type ReactNode, useCallback, useContext, useState } from 'react';
+import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
+import { useMeta } from './meta.tsx';
 
 interface MonthCtx {
   month: string;
@@ -25,14 +26,25 @@ export function shiftMonthStr(ym: string, delta: number): string {
 }
 
 export function MonthProvider({ children }: { children: ReactNode }) {
+  const { meta } = useMeta();
   const [params, setParams] = useSearchParams();
   const [stored, setStored] = useState<string>(defaultMonth);
+  const userPickedRef = useRef(false);
   const fromUrl = params.get('month');
   const month = fromUrl && /^\d{4}-\d{2}$/.test(fromUrl) ? fromUrl : stored;
+
+  useEffect(() => {
+    if (!meta?.currentMonth) return;
+    if (fromUrl || userPickedRef.current) return;
+    if (stored !== meta.currentMonth) {
+      setStored(meta.currentMonth);
+    }
+  }, [meta?.currentMonth, fromUrl, stored]);
 
   const setMonth = useCallback(
     (next: string) => {
       if (!/^\d{4}-\d{2}$/.test(next)) return;
+      userPickedRef.current = true;
       setStored(next);
       setParams(
         (prev) => {

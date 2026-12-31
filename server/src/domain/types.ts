@@ -128,6 +128,7 @@ export interface OverrideRecord {
   reviewedAt: string | null;
   prevIsNew: number | null;
   note: string | null;
+  statementMonth: string | null;
   updatedAt: string;
 }
 

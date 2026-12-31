@@ -106,6 +106,14 @@ export function setSetting(db: SqliteDb, key: string, value: string): void {
   ).run(key, value);
 }
 
+export function getMonthCutoffDay(db: SqliteDb): number {
+  const raw = getSetting(db, 'month_cutoff_day');
+  if (!raw) return 1;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 1 || n > 31) return 1;
+  return n;
+}
+
 export function markInterruptedSyncs(db: SqliteDb): void {
   db.prepare(`UPDATE sync_log SET status = 'interrupted', finished_at = ? WHERE status = 'running'`).run(
     new Date().toISOString(),

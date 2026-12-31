@@ -11,9 +11,9 @@ import type {
   SpendingBasis,
 } from '../../../shared/types.ts';
 import type { AppConfig } from '../config.ts';
-import { getSetting, type SqliteDb } from '../db/index.ts';
+import { getMonthCutoffDay, getSetting, type SqliteDb } from '../db/index.ts';
 import { categoryTree } from '../domain/categories.ts';
-import { todayBrasilia } from '../domain/dates.ts';
+import { addMonths, financialMonthForDate, todayBrasilia } from '../domain/dates.ts';
 import { MockPaymentProvider } from '../payments/mock-provider.ts';
 import { PluggyPaymentProvider } from '../payments/pluggy-provider.ts';
 import type { PaymentProvider } from '../payments/types.ts';
@@ -67,8 +67,10 @@ import {
   listTransactions,
   previewRule,
   recategorizeTransaction,
+  setMonthCutoffDaySetting,
   setTransactionMovement,
   setTransactionNote,
+  setTransactionStatementMonth,
   undoConfirmReviewed,
 } from '../services/transactions.ts';
 import type { DataSource } from '../sources/types.ts';
@@ -282,10 +284,11 @@ export function createApp(deps: AppDeps): Hono {
     return c.json(body);
   });
 
-  // Meta, Categories, Accounts
+  // Meta, Settings, Categories, Accounts
   app.get('/api/meta', (c) => {
     const today = getToday();
-    const currentMonth = today.slice(0, 7);
+    const monthCutoffDay = getMonthCutoffDay(db);
+    const currentMonth = financialMonthForDate(today, monthCutoffDay);
     const range = db
       .prepare(
         'SELECT MIN(statement_month) AS firstMonth, MAX(statement_month) AS lastMonth FROM transactions WHERE is_removed = 0',
@@ -293,16 +296,18 @@ export function createApp(deps: AppDeps): Hono {
       .get() as { firstMonth: string | null; lastMonth: string | null };
     const reviewCount = loadReviewCount(db, 't.statement_month = ?', [currentMonth]);
     const conns = getConnections(db, config.dataSource, today, config.thresholds.accountStale.days);
+    const maxAllowedMonth = addMonths(currentMonth, 2);
+    const rawLast = range?.lastMonth ?? currentMonth;
+    const boundedLast = rawLast > maxAllowedMonth ? maxAllowedMonth : rawLast;
+    const lastMonth = boundedLast < currentMonth ? currentMonth : boundedLast;
     const meta: MetaResponse = {
       dataSource: config.dataSource,
       paymentProvider: paymentProvider.kind,
       today,
       currentMonth,
       firstMonth: range?.firstMonth ?? currentMonth,
-      lastMonth:
-        range?.lastMonth && range.lastMonth > currentMonth
-          ? currentMonth
-          : (range?.lastMonth ?? currentMonth),
+      lastMonth,
+      monthCutoffDay,
       reviewCount,
       lastSyncAt: getSetting(db, 'last_sync_at'),
       syncRunning: isSyncRunning(),
@@ -311,6 +316,12 @@ export function createApp(deps: AppDeps): Hono {
     };
     void refreshMarketDataSingleFlight(db, today, config.dataSource, false);
     return c.json(meta);
+  });
+
+  app.patch('/api/settings/cycle', async (c) => {
+    const body = await readJson<{ monthCutoffDay?: number }>(c);
+    const day = Number(body.monthCutoffDay);
+    return c.json(setMonthCutoffDaySetting(db, day, getToday(), config.thresholds));
   });
 
   app.get('/api/categories', (c) => c.json(categoryTree(getCategoriesTree(db))));
@@ -323,21 +334,23 @@ export function createApp(deps: AppDeps): Hono {
     return c.json(setAccountVisibility(db, c.req.param('id'), body.hidden, getToday()));
   });
 
+  const defaultMonth = () => financialMonthForDate(getToday(), getMonthCutoffDay(db));
+
   // Overview
   app.get('/api/overview', (c) => {
     const today = getToday();
-    const month = c.req.query('month') || today.slice(0, 7);
+    const month = c.req.query('month') || defaultMonth();
     const basis = parseBasis(c.req.query('basis'));
     return c.json(getOverview(db, month, today, basis));
   });
 
   // Spending
   app.get('/api/spending', (c) => {
-    const month = c.req.query('month') || getToday().slice(0, 7);
+    const month = c.req.query('month') || defaultMonth();
     return c.json(getSpending(db, month, parseBasis(c.req.query('basis'))));
   });
   app.get('/api/spending/monthly', (c) => {
-    const end = c.req.query('end') || getToday().slice(0, 7);
+    const end = c.req.query('end') || defaultMonth();
     const months = Number(c.req.query('months') || 12);
     return c.json(getMonthlySpending(db, end, months, parseBasis(c.req.query('basis'))));
   });
@@ -345,7 +358,7 @@ export function createApp(deps: AppDeps): Hono {
     c.json(getRecurring(db, getToday(), config.thresholds.subscriptionChange.increasePct)),
   );
   app.get('/api/spending/cashflow', (c) => {
-    const month = c.req.query('month') || getToday().slice(0, 7);
+    const month = c.req.query('month') || defaultMonth();
     return c.json(getCashflow(db, month, parseBasis(c.req.query('basis'))));
   });
 
@@ -429,6 +442,19 @@ export function createApp(deps: AppDeps): Hono {
   app.patch('/api/transactions/:key/note', async (c) => {
     const body = await readJson<{ note: string | null }>(c);
     return c.json(setTransactionNote(db, c.req.param('key'), body.note ?? null, getToday()));
+  });
+
+  app.patch('/api/transactions/:key/month', async (c) => {
+    const body = await readJson<{ statementMonth: string | null }>(c);
+    return c.json(
+      setTransactionStatementMonth(
+        db,
+        c.req.param('key'),
+        body.statementMonth ?? null,
+        getToday(),
+        config.thresholds,
+      ),
+    );
   });
 
   app.post('/api/transactions/:key/reviewed', (c) => {

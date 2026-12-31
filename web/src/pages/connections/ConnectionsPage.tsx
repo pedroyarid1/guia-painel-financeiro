@@ -17,6 +17,7 @@ import {
   ListItem,
   QrCode,
   SegmentedButtons,
+  Select,
   Switch,
   Text,
   TextField,
@@ -29,11 +30,30 @@ import { useSnackbar } from '../../design/providers/SnackbarProvider.tsx';
 import { type ThemePreference, useTheme } from '../../design/providers/ThemeProvider.tsx';
 import { useAuth } from '../../state/auth.tsx';
 import { useMeta } from '../../state/meta.tsx';
+import { useMonth } from '../../state/month.tsx';
 import { usePwaInstall } from '../../state/pwa.ts';
 import { useSyncAction } from '../../state/syncAction.ts';
 
+const CUTOFF_PRESETS = [
+  { day: 1, label: 'Padrão (dia 1)' },
+  { day: 25, label: 'Dia 25' },
+  { day: 27, label: 'Dia 27' },
+  { day: 28, label: 'Dia 28' },
+  { day: 29, label: 'Dia 29' },
+  { day: 30, label: 'Dia 30' },
+];
+
+const CUTOFF_DAY_OPTIONS = [
+  { value: '1', label: 'Dia 1 (mês calendário padrão)' },
+  ...Array.from({ length: 30 }, (_, i) => {
+    const d = i + 2;
+    return { value: String(d), label: `A partir do dia ${d} conta no mês seguinte` };
+  }),
+];
+
 export default function ConnectionsPage() {
   const { meta, version, bumpVersion } = useMeta();
+  const { setMonth } = useMonth();
   const { user, signInWithGoogle } = useAuth();
   const { canInstall, installed, install } = usePwaInstall();
   const { syncing, triggerSync } = useSyncAction();
@@ -54,6 +74,32 @@ export default function ConnectionsPage() {
   const [authorizedAt, setAuthorizedAt] = useState('');
   const [paymentsSandbox, setPaymentsSandbox] = useState(false);
   const [savingPluggy, setSavingPluggy] = useState(false);
+  const [savingCycle, setSavingCycle] = useState(false);
+
+  const cutoffDay = meta?.monthCutoffDay ?? 1;
+
+  const handleSetCutoffDay = async (day: number) => {
+    if (day === cutoffDay || savingCycle) return;
+    setSavingCycle(true);
+    try {
+      const res = await api.setMonthCutoffDay(day);
+      bumpVersion();
+      setMonth(res.currentMonth);
+      const msg =
+        day <= 1
+          ? 'Ciclo restaurado para o mês calendário padrão (dia 1).'
+          : `Virada do mês definida para o dia ${day} (${res.updatedCount} lançamento(s) recalculado(s)).`;
+      snack.showUndo(msg, async () => {
+        const undoRes = await api.setMonthCutoffDay(res.previousMonthCutoffDay);
+        bumpVersion();
+        setMonth(undoRes.currentMonth);
+      });
+    } catch (err) {
+      snack.show(err instanceof Error ? err.message : 'Falha ao salvar dia de virada do mês.');
+    } finally {
+      setSavingCycle(false);
+    }
+  };
 
   useEffect(() => {
     if (!pluggyCfg.data) return;
@@ -372,6 +418,50 @@ export default function ConnectionsPage() {
 
               <GridItem md={5}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                  <Card variant="elevated" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <SectionHeader
+                      title="Ciclo do mês (dia do salário)"
+                      subtitle={
+                        cutoffDay > 1
+                          ? `Virada automática a partir do dia ${cutoffDay}`
+                          : 'Mês calendário padrão (dia 1)'
+                      }
+                    />
+                    <Text variant="bodySmall" color="muted">
+                      Recebe no fim do mês e já faz pagamentos do mês seguinte? Lançamentos em{' '}
+                      <strong>conta corrente</strong> (salário, Pix, boletos e transferências) a partir do dia
+                      escolhido passam a contar no <strong>mês seguinte</strong>. Cartões de crédito continuam
+                      seguindo o vencimento da fatura.
+                    </Text>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                      {CUTOFF_PRESETS.map((p) => (
+                        <Button
+                          key={p.day}
+                          variant={cutoffDay === p.day ? 'filled' : 'tonal'}
+                          size="sm"
+                          disabled={savingCycle}
+                          onClick={() => void handleSetCutoffDay(p.day)}
+                        >
+                          {p.label}
+                        </Button>
+                      ))}
+                    </div>
+                    <Select
+                      label="Dia de virada"
+                      value={String(cutoffDay)}
+                      disabled={savingCycle}
+                      onChange={(e) => void handleSetCutoffDay(Number(e.target.value))}
+                      options={CUTOFF_DAY_OPTIONS}
+                    />
+                    <Text variant="bodySmall" color="muted">
+                      {cutoffDay <= 1
+                        ? 'Exemplo: lançamentos de 01/11 a 30/11 entram em novembro.'
+                        : cutoffDay >= 30
+                          ? `Exemplo: lançamentos do dia ${cutoffDay}/11 (ou último dia do mês, como 28/02) entram no mês seguinte. Exceções podem ser ajustadas individualmente em cada transação.`
+                          : `Exemplo: lançamentos de ${cutoffDay}/11 a 30/11 entram em dezembro. Exceções podem ser ajustadas individualmente em cada transação.`}
+                    </Text>
+                  </Card>
+
                   <Card variant="elevated" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                     <SectionHeader title="Preferências" />
                     <SegmentedButtons

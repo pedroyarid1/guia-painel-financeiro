@@ -4,7 +4,7 @@ import type {
   OverviewResponse,
   SpendingBasis,
 } from '../../../shared/types.ts';
-import type { SqliteDb } from '../db/index.ts';
+import { getMonthCutoffDay, type SqliteDb } from '../db/index.ts';
 import {
   loadAccountSnapshots,
   loadAccounts,
@@ -14,7 +14,14 @@ import {
   loadTransactions,
 } from '../db/rows.ts';
 import { cardDebtCents } from '../domain/cards.ts';
-import { addDays, addMonths, diffDays, isValidMonth, monthSequence } from '../domain/dates.ts';
+import {
+  addDays,
+  addMonths,
+  diffDays,
+  financialMonthForDate,
+  isValidMonth,
+  monthSequence,
+} from '../domain/dates.ts';
 import { friendlyAccountName } from '../domain/institutions.ts';
 import { forecastMonthEnd } from '../domain/spending.ts';
 import { getCards } from './cards.ts';
@@ -30,7 +37,7 @@ export function getOverview(
   basis: SpendingBasis = 'bill',
 ): OverviewResponse {
   if (!isValidMonth(month)) throw new HttpError(400, 'INVALID_MONTH', 'Mês inválido.');
-  const currentMonth = today.slice(0, 7);
+  const currentMonth = financialMonthForDate(today, getMonthCutoffDay(db));
   const isCurrentMonth = month === currentMonth;
 
   const accounts = loadAccounts(db, true);

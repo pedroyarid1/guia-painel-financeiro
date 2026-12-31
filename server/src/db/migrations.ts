@@ -347,4 +347,8 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX IF NOT EXISTS pay_events_payment ON payment_events(payment_id, id);
   `,
+  // Migration 11: optional per-transaction financial month override
+  `
+  ALTER TABLE manual_overrides ADD COLUMN statement_month TEXT;
+  `,
 ];

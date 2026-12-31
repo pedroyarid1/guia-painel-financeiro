@@ -179,6 +179,7 @@ export function loadOverrides(db: SqliteDb): Map<string, OverrideRecord> {
       reviewedAt: r.reviewed_at ?? null,
       prevIsNew: r.prev_is_new ?? null,
       note: r.note ?? null,
+      statementMonth: r.statement_month ?? null,
       updatedAt: r.updated_at,
     });
   }

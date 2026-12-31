@@ -3,9 +3,10 @@ import type { RulePreviewResponse, TransactionDto } from '../../../../shared/typ
 import { api } from '../../api/client.ts';
 import { Button, Switch, Text, TextField } from '../../design/components/index.ts';
 import { CategoryChip, Money } from '../../design/finance/index.ts';
-import { formatDate, prettyDescription } from '../../design/format.ts';
+import { formatDate, formatMonth, prettyDescription } from '../../design/format.ts';
 import { useSnackbar } from '../../design/providers/SnackbarProvider.tsx';
 import { useMeta } from '../../state/meta.tsx';
+import { shiftMonthStr } from '../../state/month.tsx';
 import { orderCategoriesFor } from './categoryOrder.ts';
 
 function defaultRulePattern(tx: TransactionDto): string {
@@ -96,6 +97,26 @@ export function TransactionDetail({ tx, onDone }: { tx: TransactionDto; onDone: 
     });
   };
 
+  const changeStatementMonth = async (targetMonth: string | null) => {
+    setSaving(true);
+    try {
+      const res = await api.setTransactionMonth(tx.localKey, targetMonth);
+      bumpVersion();
+      onDone();
+      const label = targetMonth
+        ? `Movida para ${formatMonth(res.transaction.statementMonth, 'long')}.`
+        : `Competência restaurada para ${formatMonth(res.transaction.statementMonth, 'long')}.`;
+      snack.showUndo(label, async () => {
+        await api.setTransactionMonth(tx.localKey, res.previousStatementMonthOverride);
+        bumpVersion();
+      });
+    } catch (err) {
+      snack.show(err instanceof Error ? err.message : 'Falha ao alterar mês de competência.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const saveNote = async () => {
     const prev = tx.note;
     await api.setNote(tx.localKey, note.trim() || null);
@@ -105,6 +126,9 @@ export function TransactionDetail({ tx, onDone }: { tx: TransactionDto; onDone: 
       bumpVersion();
     });
   };
+
+  const prevMonthTarget = shiftMonthStr(tx.statementMonth, -1);
+  const nextMonthTarget = shiftMonthStr(tx.statementMonth, 1);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -127,6 +151,64 @@ export function TransactionDetail({ tx, onDone }: { tx: TransactionDto; onDone: 
         <Text variant="bodySmall" color="muted">
           <strong>Por que está aqui:</strong> {tx.explainReason}
         </Text>
+      </div>
+
+      <div
+        style={{
+          padding: '12px',
+          borderRadius: 14,
+          background: 'var(--md-sys-color-surface-container-low)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 10,
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+          <Text variant="labelLarge" emphasized>
+            Mês de competência
+          </Text>
+          <Text variant="bodySmall" color="muted">
+            {formatMonth(tx.statementMonth, 'long')}
+            {tx.statementMonthOverridden
+              ? ' (manual)'
+              : tx.statementMonth !== tx.date.slice(0, 7)
+                ? tx.accountKind === 'CREDIT'
+                  ? ' (fatura)'
+                  : ' (virada do mês)'
+                : ''}
+          </Text>
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          <Button
+            variant="tonal"
+            size="sm"
+            icon="chevron_left"
+            disabled={saving}
+            onClick={() => void changeStatementMonth(prevMonthTarget)}
+          >
+            {formatMonth(prevMonthTarget, 'short')}
+          </Button>
+          <Button
+            variant="tonal"
+            size="sm"
+            icon="chevron_right"
+            disabled={saving}
+            onClick={() => void changeStatementMonth(nextMonthTarget)}
+          >
+            {formatMonth(nextMonthTarget, 'short')}
+          </Button>
+          {tx.statementMonthOverridden && (
+            <Button
+              variant="text"
+              size="sm"
+              icon="restart_alt"
+              disabled={saving}
+              onClick={() => void changeStatementMonth(null)}
+            >
+              Automático
+            </Button>
+          )}
+        </div>
       </div>
 
       <Switch

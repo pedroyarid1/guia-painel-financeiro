@@ -69,6 +69,11 @@ function scopesForMutation(method: string, pathname: string): Set<PersistScope> 
     scopes.add('payments');
     return scopes;
   }
+  if (pathname.startsWith('/api/settings')) {
+    scopes.add('overrides');
+    scopes.add('insights');
+    return scopes;
+  }
   if (pathname.startsWith('/api/accounts/')) {
     scopes.add('accounts');
     scopes.add('insights');

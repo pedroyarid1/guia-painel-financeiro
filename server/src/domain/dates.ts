@@ -110,3 +110,16 @@ export function isoWeekday(date: string): number {
   const day = new Date(parseIsoDateMs(date)).getUTCDay();
   return day === 0 ? 7 : day;
 }
+
+/**
+ * Resolves the financial month (YYYY-MM) for a YYYY-MM-DD civil date given a cutoff day (1..31).
+ * - cutoffDay <= 1: calendar month (YYYY-MM), no shift.
+ * - cutoffDay > 1: dates on or after min(cutoffDay, daysInMonth) roll into the next month.
+ */
+export function financialMonthForDate(date: string, cutoffDay: number): string {
+  const ym = date.slice(0, 7);
+  if (!Number.isInteger(cutoffDay) || cutoffDay <= 1) return ym;
+  const day = Number(date.slice(8, 10));
+  const effectiveCutoff = Math.min(cutoffDay, daysInMonth(ym));
+  return day >= effectiveCutoff ? addMonths(ym, 1) : ym;
+}

@@ -8,10 +8,10 @@ import type {
   TransactionDto,
   TransactionListResponse,
 } from '../../../shared/types.ts';
-import type { SqliteDb } from '../db/index.ts';
+import { getMonthCutoffDay, type SqliteDb, setSetting } from '../db/index.ts';
 import { knownCategoryIds, loadAccounts, loadCategories, loadOverrides, loadRules } from '../db/rows.ts';
 import { validateRulePattern } from '../domain/categorize.ts';
-import { isValidDate, isValidMonth } from '../domain/dates.ts';
+import { financialMonthForDate, isValidDate, isValidMonth } from '../domain/dates.ts';
 import { normalizeText } from '../domain/money.ts';
 import { deriveTransactions } from '../sync/derive.ts';
 import { computeAndSaveInsights } from '../sync/sync.ts';
@@ -513,6 +513,66 @@ export function setTransactionNote(
   ).run(localKey, clean, now);
   deriveTransactions(db, today);
   return getTransactionDtoByKey(db, localKey);
+}
+
+export function setTransactionStatementMonth(
+  db: SqliteDb,
+  localKey: string,
+  statementMonth: string | null,
+  today: string,
+  thresholds: InsightThresholds,
+): { transaction: TransactionDto; previousStatementMonthOverride: string | null } {
+  const exists = db.prepare('SELECT local_key FROM transactions WHERE local_key = ?').get(localKey);
+  if (!exists) throw new HttpError(404, 'NOT_FOUND', 'Transação não encontrada.');
+  let clean: string | null = null;
+  if (statementMonth !== null && statementMonth !== '') {
+    if (!isValidMonth(statementMonth)) {
+      throw new HttpError(400, 'INVALID_MONTH', 'Mês de competência inválido. Use AAAA-MM.');
+    }
+    clean = statementMonth;
+  }
+  const prevRow = db
+    .prepare('SELECT statement_month FROM manual_overrides WHERE local_key = ?')
+    .get(localKey) as { statement_month: string | null } | undefined;
+  const previousStatementMonthOverride = prevRow?.statement_month ?? null;
+  const now = new Date().toISOString();
+  db.prepare(
+    `INSERT INTO manual_overrides (local_key, statement_month, updated_at)
+     VALUES (?, ?, ?)
+     ON CONFLICT(local_key) DO UPDATE SET statement_month = excluded.statement_month, updated_at = excluded.updated_at`,
+  ).run(localKey, clean, now);
+  deriveTransactions(db, today);
+  computeAndSaveInsights(db, today, thresholds);
+  return {
+    transaction: getTransactionDtoByKey(db, localKey),
+    previousStatementMonthOverride,
+  };
+}
+
+export function setMonthCutoffDaySetting(
+  db: SqliteDb,
+  day: number,
+  today: string,
+  thresholds: InsightThresholds,
+): {
+  monthCutoffDay: number;
+  previousMonthCutoffDay: number;
+  currentMonth: string;
+  updatedCount: number;
+} {
+  if (!Number.isInteger(day) || day < 1 || day > 31) {
+    throw new HttpError(400, 'INVALID_PARAM', 'Dia de virada inválido (use um número entre 1 e 31).');
+  }
+  const previousMonthCutoffDay = getMonthCutoffDay(db);
+  setSetting(db, 'month_cutoff_day', String(day));
+  const { updatedCount } = deriveTransactions(db, today);
+  computeAndSaveInsights(db, today, thresholds);
+  return {
+    monthCutoffDay: day,
+    previousMonthCutoffDay,
+    currentMonth: financialMonthForDate(today, day),
+    updatedCount,
+  };
 }
 
 export function confirmReviewed(

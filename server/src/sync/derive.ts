@@ -1,4 +1,4 @@
-import type { SqliteDb } from '../db/index.ts';
+import { getMonthCutoffDay, type SqliteDb } from '../db/index.ts';
 import {
   loadAccounts,
   loadBills,
@@ -35,6 +35,7 @@ export function deriveTransactions(db: SqliteDb, today: string): { updatedCount:
   const knownIds = new Set(categories.map((c) => c.id));
   const rules = loadRules(db);
   const overrides = loadOverrides(db);
+  const monthCutoffDay = getMonthCutoffDay(db);
 
   const owners = [...new Set(accounts.map((a) => a.owner).filter((v): v is string => Boolean(v)))];
   const taxDocs = [...new Set(accounts.map((a) => a.taxNumber).filter((v): v is string => Boolean(v)))];
@@ -63,7 +64,7 @@ export function deriveTransactions(db: SqliteDb, today: string): { updatedCount:
     const acc = accountsById.get(tx.accountId);
     if (!acc) continue;
     const ov = overrides.get(tx.localKey);
-    const statementMonth = statementMonthFor(tx, acc, bills);
+    const statementMonth = statementMonthFor(tx, acc, bills, monthCutoffDay, ov?.statementMonth ?? null);
     const duplicateOf = dupes.get(tx.localKey) ?? null;
     const isDuplicate = duplicateOf !== null;
     const detected = detectMovement(tx, acc, bills, ownPairs, owners, taxDocs);
